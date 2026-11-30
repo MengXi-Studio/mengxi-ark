@@ -1,5 +1,23 @@
 # @mengxi-ark/runtime
 
+## 1.0.0-beta.3
+
+### Minor Changes
+
+- 0f7fa0d: 新增 runtime `./services`（无头）与 `./layout` 子路径入口；各包声明 `sideEffects` 改善 Tree-Shaking；theme 增加 `style` 字段与 token 契约检查
+- 0f7fa0d: 新增 persistTabs / persistKey 配置项：开启后通过 sessionStorage 持久化已打开的路由页签，刷新恢复页签与激活项（弹窗页签不参与）；persistKey 用于同 origin 多应用隔离存储
+
+### Patch Changes
+
+- 0f7fa0d: 修复刷新或带路径直达时当前页面无对应页签的问题：路由就绪后自动把当前路由补成页签并激活（createTabService 新增 syncCurrentRoute 选项，runtime 默认启用）
+- Updated dependencies [0f7fa0d]
+- Updated dependencies [0f7fa0d]
+- Updated dependencies [0f7fa0d]
+- Updated dependencies [0f7fa0d]
+- Updated dependencies [0f7fa0d]
+  - @mengxi-ark/components@1.0.0-beta.2
+  - @mengxi-ark/biz-components@1.0.0-beta.2
+
 ## 1.0.0-beta.2
 
 ### Minor Changes

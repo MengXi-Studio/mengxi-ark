@@ -1,5 +1,11 @@
 # @mengxi-ark/utils
 
+## 1.0.0-beta.2
+
+### Patch Changes
+
+- 0f7fa0d: 新增 runtime `./services`（无头）与 `./layout` 子路径入口；各包声明 `sideEffects` 改善 Tree-Shaking；theme 增加 `style` 字段与 token 契约检查
+
 ## 1.0.0-beta.1
 
 ### Patch Changes
