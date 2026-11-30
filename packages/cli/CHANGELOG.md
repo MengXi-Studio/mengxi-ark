@@ -1,5 +1,16 @@
 # @mengxi-ark/cli
 
+## 1.0.0-beta.2
+
+### Minor Changes
+
+- 0f7fa0d: 新增脚手架命令参数（--template / --with / --yes / --list-features）与能力叠加管线；platform 模板可选 persist-tabs / auth（登录页 + token 刷新 + 守卫）/ dsl（示例页 + 路由菜单）
+
+### Patch Changes
+
+- 0f7fa0d: 模板 README 增加能力地图与接入指引，修正页签规则等过时描述；新增模板构建冒烟校验（templates:check）
+- 0f7fa0d: 修复生成工程将全部 @mengxi-ark/* 依赖钉到 cli 自身版本导致的跨包版本错位：构建期生成各包真实版本映射，生成结束前逐包注入并校验映射缺失
+
 ## 1.0.0-beta.1
 
 ### Patch Changes
