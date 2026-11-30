@@ -1,19 +1,34 @@
-# MengXi Ark｜曦舟
+<div align="center">
 
-> 渐进式中台前端框架，轻量可开箱，中台可插拔；基座可选、组件可独立、业务组件双模式。
-> 梦曦工作室（MengXi-Studio）出品，MIT 协议免费商用。
-> 仓库：<https://github.com/MengXi-Studio/mengxi-ark>
+<img src="apps/docs/src/public/logo.png" alt="MengXi Ark Logo" width="140" />
 
-[![CI](https://github.com/MengXi-Studio/mengxi-ark/actions/workflows/ci.yml/badge.svg)](https://github.com/MengXi-Studio/mengxi-ark/actions/workflows/ci.yml) ![Node](https://img.shields.io/badge/node-%3E%3D22-339933)
+# MengXi Ark ｜ 曦舟
+
+**渐进式中台前端框架** —— 轻量可开箱，中台可插拔；基座可选、组件可独立、业务组件双模式。
+
+*Progressive admin frontend framework for Vue 3 — lightweight standalone, pluggable enterprise base.*
+
+[![CI](https://github.com/MengXi-Studio/mengxi-ark/actions/workflows/ci.yml/badge.svg)](https://github.com/MengXi-Studio/mengxi-ark/actions/workflows/ci.yml)
+![Node](https://img.shields.io/badge/node-%3E%3D22-339933)
 ![License](https://img.shields.io/badge/license-MIT-green)
+![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+
+[📖 文档站](https://mengxi-studio.github.io/mengxi-ark/) · [🚀 快速上手](https://mengxi-studio.github.io/mengxi-ark/guide/getting-started) · [💬 Discussions](https://github.com/MengXi-Studio/mengxi-ark/discussions) · [🐛 提 Issue](https://github.com/MengXi-Studio/mengxi-ark/issues/new/choose)
+
+梦曦工作室（MengXi-Studio）出品 · MIT 协议免费商用
+
+</div>
+
+---
 
 ## ✅ 特性
 
-- 基座可选，不想用工作台就只使用组件和 hooks
-- 业务组件双模式：独立使用 / 中台基座联动
-- 全 TS，单向依赖，可维护性优先
-- 手写 SFC 优先，DSL 配置渲染可选
-- 适配 Ant Design Vue / Element Plus，UI 库解耦
+- **基座可选**：不想用工作台就只使用组件和 hooks，装了基座自动联动
+- **业务组件双模式**：独立使用（props 驱动）/ 中台基座联动（inject 探测，上下文缺失自动降级）
+- **全 TS**，单向依赖分层，可维护性优先
+- **手写 SFC 优先**，DSL 配置渲染可选加速
+- **UI 库解耦**：适配 Ant Design Vue / Element Plus，业务代码零改动切换
 - MIT 协议，免费商用
 
 ## 📦 包列表
@@ -77,10 +92,15 @@ const { data, loading, run } = useRequest(() => fetchUser(id), { immediate: true
 
 欢迎参与贡献，请先阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
-## 反馈
+## 社区与反馈
 
 - Bug / 功能建议 / 文档问题：请使用 [Issue 模板](https://github.com/MengXi-Studio/mengxi-ark/issues/new/choose)；
-- 版本公告与讨论：[GitHub Discussions](https://github.com/MengXi-Studio/mengxi-ark/discussions)。
+- 版本公告与讨论：[GitHub Discussions](https://github.com/MengXi-Studio/mengxi-ark/discussions)；
+- 微信公众号「**梦曦工作室**」：版本发布与中台实践文章同步推送，扫码关注 👇
+
+<div align="center">
+	<img src="apps/docs/src/public/official-account.jpg" alt="梦曦工作室公众号二维码" width="220" />
+</div>
 
 ## 协议
 
