@@ -58,6 +58,8 @@ const runtime = createArkRuntime({
 	},
 	modules: [systemModule, bizModule], // 初始模块（也可安装后 registerModule）
 	homeTab: { route: '/system/users', title: '用户管理' }, // 首页页签（不可关闭）
+	persistTabs: true, // restore all tabs after refresh (sessionStorage, default false)
+	persistKey: 'mx-ark-my-app-tabs', // storage key (default mx-ark-tabs; isolates multiple apps on the same origin)
 	onSessionExpired: () => {
 		/* 登出决策由基座注册方决定 */
 	}
@@ -111,6 +113,21 @@ runtime.onSessionExpired(() => router.replace('/login'))
 - `startTokenRefresh(getToken, { intervalMs })`: a lightweight token refresh scheduler (default interval 5 minutes); if getToken returns an empty value or throws, it counts as a refresh failure → scheduling stops
   automatically and expired is broadcast; `stopTokenRefresh()` stops it.
 
+```ts
+runtime.sessionService.startTokenRefresh(
+	async () => {
+		const token = await refreshTokenApi()
+		return token ?? null // empty value / throw = failure: stop scheduling and broadcast expired
+	},
+	{ intervalMs: 10 * 60 * 1000 }
+)
+
+// Stop scheduling on sign-out or account switch
+runtime.sessionService.stopTokenRefresh()
+```
+
+Note: the service only broadcasts and **never navigates**; the sign-out redirect is decided by the `onSessionExpired` registrant (e.g. `router.replace('/login')`). Calling `startTokenRefresh` again stops the previous scheduler first, so timers never stack.
+
 ## Tab Workbench (tabService)
 
 ```ts
@@ -132,11 +149,38 @@ runtime.tabService.refresh(key) // 刷新页签（非激活页签先激活再重
 
 The built-in Layout renders tabs / activeKey / dialogs as the tab bar and MxDialog dialog containers; a custom Layout simply consumes the same reactive state.
 
+### State and Options
+
+| State         | Type                | Description                                                                                     |
+| ------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
+| `tabs`        | `Ref<TabItem[]>`    | current tabs; `TabItem` has `key / route / title / closable`                                    |
+| `activeKey`   | `Ref<string>`       | key of the active tab                                                                           |
+| `dialogs`     | `Ref<DialogItem[]>` | dialog queue for `dialog` mode; `DialogItem` has `key / title / component / props / width`      |
+| `refreshTick` | `Ref<number>`       | refresh counter used as the `router-view` key to remount the page                               |
+
+Two payloads for `open`:
+
+| Payload                                      | Fields                                                                                                    |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `TabOpenOptions` (optional second argument)  | `openMode: 'tab' \| 'current' \| 'dialog'` (default `'tab'`), `title` (falls back to `meta.title` → `fullPath`) |
+| `DialogPayload` (with `openMode: 'dialog'`)  | `title`, `component`, `props?`, `width?`                                                                  |
+
+Notes:
+
+- Tabs are created only by `tabService.open()` (built-in menu clicks call it internally); a bare `router.push` navigates without creating a tab.
+- On refresh or direct deep-link entry, runtime adds the current route as a tab once the router is ready (title from `meta.title` → `fullPath`), preventing "content rendered but no tab"; public routes with `meta.layout === false` (e.g. login) are skipped.
+- By default only the current page is restored; set `persistTabs: true` to persist all route tabs in `sessionStorage` and restore opened tabs plus the active one after refresh — the current URL wins over the persisted active key. Dialog tabs (`openMode: 'dialog'`) are not persisted; corrupted or unavailable storage silently degrades.
+- The storage key defaults to `mx-ark-tabs`; when several apps are deployed on the same origin, set `persistKey` (e.g. `mx-ark-order-tabs`) to isolate them and avoid overwriting each other's tabs.
+- `'current'` uses `router.replace` internally and keeps the tab key — ideal for list → detail switches within the same workspace.
+- The target of `'dialog'` must be a `DialogPayload`; passing a route target logs a warning and falls back to `'tab'`.
+- A custom Layout must render `tabs` / `dialogs` and bind `refreshTick` to `router-view`, otherwise tab refresh and dialogs stop working (see [Customizing the Workbench Layout](/en/platform/layout)).
+- `homeTab` is resolved after module routes are registered, so its `route` must point to a registered route; the home tab is always `closable: false`.
+
 ## Tab Rules
 
 | Rule                   | Description                                                                                  |
 | ---------------------- | -------------------------------------------------------------------------------------------- |
-| Auto tab creation      | Route navigation creates tabs automatically; key = the route's `fullPath` (the same fullPath merges idempotently, never duplicated) |
+| Tab creation entry     | Tabs are created by `tabService.open()`, key = the route's `fullPath` (the same fullPath merges idempotently); a bare `router.push` creates no tab |
 | Title fallback         | the `open` call's `options.title` → route `meta.title` → `fullPath`                          |
 | Home tab               | the tab configured by `homeTab` stays resident with `closable: false` and cannot be closed    |
 | Closing the active tab | after closing the active tab, the nearest left neighbor is activated first, then the right one |
@@ -167,7 +211,7 @@ createArkRuntime({
 })
 ```
 
-When you need a fully custom menu UI, pass `options.layout` to replace the whole Layout, or consume the closeLeft / closeRight / closeOther / refresh of `runtime.tabService` to implement your own.
+When you need a fully custom menu UI, pass `options.layout` to replace the whole Layout, or consume the closeLeft / closeRight / closeOther / refresh of `runtime.tabService` to implement your own. For complete examples, replacement contracts, and pitfalls across the three approaches (config injection / wrapping / full replacement), see **[Customizing the Workbench Layout](/en/platform/layout)**.
 
 ## Built-in Layout Branding
 

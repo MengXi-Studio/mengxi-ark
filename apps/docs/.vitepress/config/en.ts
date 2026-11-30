@@ -14,6 +14,7 @@ const guideSidebar: DefaultTheme.SidebarItem[] = [
 		text: 'Getting Started',
 		items: [
 			{ text: 'Introduction', link: '/en/guide/introduction' },
+			{ text: 'Installation', link: '/en/guide/installation' },
 			{ text: 'Quick Start (Lightweight)', link: '/en/guide/getting-started' }
 		]
 	},
@@ -28,6 +29,7 @@ const guideSidebar: DefaultTheme.SidebarItem[] = [
 		text: 'Advanced',
 		items: [
 			{ text: 'createArkRuntime & Workspace', link: '/en/platform/' },
+			{ text: 'Custom Workbench Layout', link: '/en/platform/layout' },
 			{ text: 'registerModule Module Dev', link: '/en/platform/module' },
 			{ text: 'Global Context & Dual-mode Fallback', link: '/en/platform/context' },
 			{ text: 'Schema & Three Renderers', link: '/en/dsl/' }
@@ -40,6 +42,54 @@ const guideSidebar: DefaultTheme.SidebarItem[] = [
 	{
 		text: 'Others',
 		items: [{ text: 'Feedback', link: '/en/guide/feedback' }]
+	}
+]
+
+/** API package sidebars: the package name is the group title, each functional page is a separate entry */
+const utilsSidebar: DefaultTheme.SidebarItem[] = [
+	{
+		text: '@mengxi-ark/utils',
+		items: [
+			{ text: 'Overview & Installation', link: '/en/api/utils' },
+			{ text: 'Data Formatting (format)', link: '/en/api/utils/format' },
+			{ text: 'Array', link: '/en/api/utils/array' },
+			{ text: 'Object', link: '/en/api/utils/object' },
+			{ text: 'Tree Operations', link: '/en/api/utils/tree' },
+			{ text: 'Browser Utilities', link: '/en/api/utils/browser' },
+			{ text: 'Validation', link: '/en/api/utils/validate' }
+		]
+	}
+]
+
+const themeSidebar: DefaultTheme.SidebarItem[] = [
+	{
+		text: '@mengxi-ark/theme',
+		items: [
+			{ text: 'Overview & Installation', link: '/en/api/theme' },
+			{ text: 'Color Palette & Semantic Colors', link: '/en/api/theme/color' },
+			{ text: 'Spacing', link: '/en/api/theme/spacing' },
+			{ text: 'Radius', link: '/en/api/theme/radius' },
+			{ text: 'Shadow', link: '/en/api/theme/shadow' },
+			{ text: 'Typography', link: '/en/api/theme/typography' },
+			{ text: 'Z-Index', link: '/en/api/theme/z-index' },
+			{ text: 'Dark Mode', link: '/en/api/theme/dark' },
+			{ text: 'Overriding the Theme', link: '/en/api/theme/override' }
+		]
+	}
+]
+
+const hooksSidebar: DefaultTheme.SidebarItem[] = [
+	{
+		text: '@mengxi-ark/hooks',
+		items: [
+			{ text: 'Overview & Installation', link: '/en/api/hooks' },
+			{ text: 'useRequest', link: '/en/api/hooks/use-request' },
+			{ text: 'useTable', link: '/en/api/hooks/use-table' },
+			{ text: 'useForm', link: '/en/api/hooks/use-form' },
+			{ text: 'useAuth', link: '/en/api/hooks/use-auth' },
+			{ text: 'useSession', link: '/en/api/hooks/use-session' },
+			{ text: 'useI18n', link: '/en/api/hooks/use-i18n' }
+		]
 	}
 ]
 
@@ -64,15 +114,32 @@ export const enConfig = defineConfig({
 		nav: [
 			{ text: 'Guide', link: '/en/guide/introduction' },
 			{
+				text: 'Base Components',
+				items: [
+					{ text: 'MxTreeSelect', link: '/en/api/base/mxtreeselect' },
+					{ text: 'MxUpload', link: '/en/api/base/mxupload' },
+					{ text: 'MxDialog', link: '/en/api/base/mxdialog' },
+					{ text: 'MxDrawer', link: '/en/api/base/mxdrawer' },
+					{ text: 'StatusTag', link: '/en/api/base/statustag' },
+					{ text: 'EmptyState', link: '/en/api/base/emptystate' },
+					{ text: 'ResultPage', link: '/en/api/base/resultpage' }
+				]
+			},
+			{
+				text: 'Advanced Components',
+				items: [
+					{ text: 'SearchForm', link: '/en/api/advanced/searchform' },
+					{ text: 'EnhanceTable', link: '/en/api/advanced/enhancetable' },
+					{ text: 'Lov', link: '/en/api/advanced/lov' },
+					{ text: 'DocumentTable', link: '/en/api/advanced/documenttable' }
+				]
+			},
+			{
 				text: 'API',
 				items: [
 					{ text: '@mengxi-ark/utils', link: '/en/api/utils' },
 					{ text: '@mengxi-ark/theme', link: '/en/api/theme' },
-					{ text: '@mengxi-ark/hooks', link: '/en/api/hooks' },
-					{ text: 'SearchForm', link: '/en/api/searchform' },
-					{ text: 'EnhanceTable', link: '/en/api/enhancetable' },
-					{ text: 'Lov', link: '/en/api/lov' },
-					{ text: 'DocumentTable', link: '/en/api/documenttable' }
+					{ text: '@mengxi-ark/hooks', link: '/en/api/hooks' }
 				]
 			},
 			{ text: 'Changelog', link: '/en/changelog' },
@@ -88,25 +155,32 @@ export const enConfig = defineConfig({
 			'/en/guide/': guideSidebar,
 			'/en/platform/': guideSidebar,
 			'/en/dsl/': guideSidebar,
-			'/en/api/': [
+			'/en/api/base/': [
 				{
-					text: 'Core Packages',
+					text: 'Base Components (components)',
 					items: [
-						{ text: '@mengxi-ark/utils', link: '/en/api/utils' },
-						{ text: '@mengxi-ark/theme', link: '/en/api/theme' },
-						{ text: '@mengxi-ark/hooks', link: '/en/api/hooks' }
-					]
-				},
-				{
-					text: 'Components (components / biz-components)',
-					items: [
-						{ text: 'SearchForm Query Bar', link: '/en/api/searchform' },
-						{ text: 'EnhanceTable Enhanced Table', link: '/en/api/enhancetable' },
-						{ text: 'Lov Value Selector', link: '/en/api/lov' },
-						{ text: 'DocumentTable Document Table', link: '/en/api/documenttable' }
+						{ text: 'MxTreeSelect Tree Select', link: '/en/api/base/mxtreeselect' },
+						{ text: 'MxUpload Upload', link: '/en/api/base/mxupload' },
+						{ text: 'MxDialog Dialog', link: '/en/api/base/mxdialog' },
+						{ text: 'MxDrawer Drawer', link: '/en/api/base/mxdrawer' },
+						{ text: 'StatusTag Status Tag', link: '/en/api/base/statustag' },
+						{ text: 'EmptyState Empty State', link: '/en/api/base/emptystate' },
+						{ text: 'ResultPage Result Page', link: '/en/api/base/resultpage' }
 					]
 				}
-			]
+			],
+			'/en/api/advanced/': [
+				{
+					text: 'Advanced Components',
+					items: [
+						{ text: 'SearchForm Query Bar', link: '/en/api/advanced/searchform' },
+						{ text: 'EnhanceTable Enhanced Table', link: '/en/api/advanced/enhancetable' },
+						{ text: 'Lov Value Selector', link: '/en/api/advanced/lov' },
+						{ text: 'DocumentTable Document Table', link: '/en/api/advanced/documenttable' }
+					]
+				}
+			],
+			'/en/api/': [...utilsSidebar, ...themeSidebar, ...hooksSidebar]
 		} satisfies DefaultTheme.Sidebar
 	}
 })

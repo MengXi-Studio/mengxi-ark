@@ -52,6 +52,8 @@ const querySchema: QuerySchema = {
 }
 ```
 
+When a field omits `width`, the control defaults to `220px` (so it never collapses to just an arrow inside the flex row); pass `width: number | string` explicitly for wider or narrower controls.
+
 ### FormSchema — Form
 
 ```ts
@@ -127,7 +129,7 @@ Renderer contract:
 | --------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `QueryRenderer` | `schema` / `componentMap?`                                            | `search(values)` / `reset()`                                                     |
 | `FormRenderer`  | `schema` / `modelValue` (v-model) / `componentMap?`                   | `update:modelValue` / `submit(values)` / `validateFailed(errors)`                |
-| `TableRenderer` | `schema` / `dataSource` / `pagination` / `modelValue` (document mode) | `pageChange` / `sortChange` / `rowClick` / `save(rows)` / `rowAdd` / `rowRemove` |
+| `TableRenderer` | `schema` / `dataSource` / `pagination` / `modelValue` / `expandedRowKeys` (document-mode rows and controlled expansion) | `pageChange` / `sortChange` / `rowClick` / `update:modelValue` (document mode) / `save(rows)` / `rowAdd` / `rowRemove` / `update:expandedRowKeys` |
 
 `FormRenderer` additionally exposes `validate()` (called via the template ref), fitting the scenario of embedding it in a Dialog with custom buttons; both renderers pass through the `toolbar / bodyCell / expandedRow`
 slots to the underlying table component.
@@ -135,7 +137,10 @@ slots to the underlying table component.
 ## Component Mapping (Business-Overridable)
 
 `schema.type` is resolved through the component mapping registry; the default table covers 13 entries (adapter primitives + cross-component entities):
-`input / select / dateRange / treeSelect / upload / button / lov / searchForm / enhanceTable / documentTable / dialog / statusTag / emptyState`. Businesses can replace same-key entries wholesale (the renderer never
+`input / select / dateRange / treeSelect / upload / button / lov / searchForm / enhanceTable / documentTable / dialog / statusTag / emptyState`.
+Adapter primitives come synchronously from the current UI adapter; cross-component entities load lazily as async components —
+entities from components / biz-components never enter the initial bundle unless the matching type is rendered
+(the first render of such a type pays one extra chunk load). Businesses can replace same-key entries wholesale (the renderer never
 hardcodes a component list):
 
 ```vue
@@ -160,6 +165,14 @@ const myTable = defineComponent({
 - **Standalone mode (default fallback)**: Lov fields take `lovApi` / `lovOptions`; DocumentTable permissions fall back to props.permissions;
 - **Base-linked**: after the runtime base installs, Lov takes `lovCode` to probe the context value-set cache, and DocumentTable column-level `permissionCode` hits context permissions to enable editing;
 - Failed probing automatically falls back to standalone mode — the business never switches explicitly (the contract matches biz-components).
+
+## Notes
+
+- **Renderers never fetch data**: `dataSource` / `lovApi` / submit requests are all provided by the business; renderers only render and emit events — do not expect built-in save logic.
+- **Handle submit events in the business**: `FormRenderer` submission and `TableRenderer` row actions are emitted upward; call your own APIs in the handlers.
+- **Mapping overrides are per key**: `component-map` replaces only the keys you pass; other types still use the default 13-entry mapping. A wholesale replacement must preserve the props contract.
+- **Cross-component entities load lazily**: `lov / searchForm / enhanceTable / documentTable / dialog / statusTag / emptyState` resolve asynchronously on first render; tests or SSR that assert synchronously must wait one render tick.
+- **Hand-written SFCs come first**: DSL is an accelerator for standard CRUD; for interaction-heavy or highly customized pages, write SFCs directly instead of stuffing business logic into schemas.
 
 ## Full Example
 

@@ -42,6 +42,16 @@ export function mapEpButtonType(type: 'primary' | 'default' | 'dashed' | 'text' 
 	return type
 }
 
+/**
+ * 合并按钮 style 与块级样式：
+ * block 时在用户 style 基础上叠加 width:100%；非 block 原样透传，避免 style: undefined 覆盖 attrs.style。
+ */
+export function resolveEpButtonStyle(block: boolean, style: unknown): unknown {
+	if (!block) return style
+	if (style === undefined || style === null) return { width: '100%' }
+	return [style, { width: '100%' }]
+}
+
 /** 树节点统一结构 → Element Plus el-tree-select data（value 即 key） */
 export function mapEpTreeData(nodes: MxTreeNode[]): Array<Record<string, unknown>> {
 	return nodes.map(node => ({
@@ -228,8 +238,8 @@ const EpButton = defineComponent({
 					size: mapEpSize(props.size),
 					disabled: props.disabled,
 					loading: props.loading,
-					// EP Button 无 block 属性：块级用 style 兜底
-					style: props.block ? { width: '100%' } : undefined,
+					// EP Button 无 block 属性：块级用 style 兜底，并保留用户传入的 style
+					style: resolveEpButtonStyle(props.block, attrs.style),
 					onClick: (e: MouseEvent) => emit('click', e)
 				},
 				slots

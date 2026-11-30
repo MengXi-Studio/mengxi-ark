@@ -1,4 +1,4 @@
-# EnhanceTable Enhanced Table
+﻿# EnhanceTable Enhanced Table
 
 A general enhanced table from `@mengxi-ark/components`: data is externally driven (paired with the `useTable` return values), rendered internally through the UI adapter's DataTable capability, with three fallback slots —
 toolbar / cell / empty state — and `EmptyState` rendered automatically for empty data.
@@ -8,7 +8,7 @@ toolbar / cell / empty state — and `EmptyState` rendered automatically for emp
 **When to use**: read-only display lists (data is externally driven — the component fetches nothing itself); tables that need the unified column / pagination / row-selection / sorting / row-expansion contracts;
 consistent empty state, size semantics and loading state across the library.
 
-**When not to use**: document tables with inline editing and field validation (use [DocumentTable](/en/api/documenttable)); scenarios where the component must fetch data itself (EnhanceTable data is always externally
+**When not to use**: document tables with inline editing and field validation (use [DocumentTable](/en/api/advanced/documenttable)); scenarios where the component must fetch data itself (EnhanceTable data is always externally
 driven — manage request state with [useTable](/en/api/hooks)).
 
 ## Example 1: Basic Table
@@ -90,6 +90,50 @@ const rowSelection = {
 </template>
 ```
 
+## Example 4: Controlled Row Expansion Child Table (expandedRowKeys + expandedRow Slot)
+
+Row expansion is a **controlled contract** (antdv / Element Plus dual implementations converge in the adapter layer — business usage is identical): passing
+`expandedRowKeys` enables the expand column; expansion content renders through the scoped `expandedRow` slot (`{ record, index }`, with the child table composed
+by the business inside the slot); expansion changes are emitted back in a controlled manner via `update:expanded-row-keys` — without that prop the expand
+capability is not enabled at all.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { EnhanceTable } from '@mengxi-ark/components'
+import type { MxColumn } from '@mengxi-ark/components'
+
+const columns: MxColumn[] = [
+	{ dataIndex: 'id', title: '编号' },
+	{ dataIndex: 'name', title: '姓名' }
+]
+
+const dataSource = [
+	{ id: 1, name: '曦舟', orders: [{ no: 'SO-001', amount: 1200 }] },
+	{ id: 2, name: '梦曦', orders: [{ no: 'SO-002', amount: 80 }] }
+]
+
+// controlled expansion keys: omitted means no expand column
+const expandedRowKeys = ref<Array<string | number>>([1])
+</script>
+
+<template>
+	<EnhanceTable
+		v-model:expanded-row-keys="expandedRowKeys"
+		:columns="columns"
+		:data-source="dataSource"
+		row-key="id"
+	>
+		<template #expandedRow="{ record }">
+			<div class="child-orders">
+				<strong>{{ record.name }} 的订单：</strong>
+				<span v-for="order in record.orders" :key="order.no">{{ order.no }}（¥{{ order.amount }}）</span>
+			</div>
+		</template>
+	</EnhanceTable>
+</template>
+```
+
 ## API
 
 ### EnhanceTableProps
@@ -124,4 +168,4 @@ const rowSelection = {
 ## Related Tutorials
 
 - [Component Walkthrough](/en/guide/components-guide): Steps 1 / 2 demo the minimal usage plus toolbar and bodyCell slot customization;
-- [SearchForm API](/en/api/searchform): pair it with the query area for the standard list-page pattern.
+- [SearchForm API](/en/api/advanced/searchform): pair it with the query area for the standard list-page pattern.

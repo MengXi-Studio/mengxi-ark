@@ -1,4 +1,4 @@
-# 组件实战：五步渐进
+﻿# 组件实战：五步渐进
 
 本章用五个逐步叠加的步骤，带你从最简 props 用法一路走到基座联动。全部示例从可运行的 `apps/demo-light` / `apps/demo-platform` 工程提炼，复制即可运行；示例样式只引用 `--mx-*`
 token。前置知识：[核心概念](/guide/core-concepts)。
@@ -344,6 +344,6 @@ const status = ref<string | null>(null)
 
 ## 相关参考
 
-- [SearchForm API](/api/searchform) · [EnhanceTable API](/api/enhancetable)（第 1 / 2 步）
-- [Lov API](/api/lov)（第 3 / 5 步） · [DocumentTable API](/api/documenttable)（第 4 步）
-- 配合 hooks：[useTable](/api/hooks) 让第 1 步的静态数据升级为真实分页查询，参考 [SearchForm 文档示例二](/api/searchform)。
+- [SearchForm API](/api/advanced/searchform) · [EnhanceTable API](/api/advanced/enhancetable)（第 1 / 2 步）
+- [Lov API](/api/advanced/lov)（第 3 / 5 步） · [DocumentTable API](/api/advanced/documenttable)（第 4 步）
+- 配合 hooks：[useTable](/api/hooks) 让第 1 步的静态数据升级为真实分页查询，参考 [SearchForm 文档示例二](/api/advanced/searchform)。

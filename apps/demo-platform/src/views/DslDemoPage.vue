@@ -20,6 +20,7 @@ const QUERY_SCHEMA: QuerySchema = {
 			type: 'select',
 			field: 'countRange',
 			label: '数量',
+			placeholder: '请选择',
 			options: ORDER_COUNT_OPTIONS
 		}
 	]

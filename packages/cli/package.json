@@ -15,7 +15,8 @@
 	"files": [
 		"dist",
 		"bin",
-		"templates"
+		"templates",
+		"features"
 	],
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
@@ -29,9 +30,12 @@
 		"access": "public"
 	},
 	"scripts": {
-		"build": "tsc -p tsconfig.build.json",
+		"build": "node scripts/sync-versions.mjs && tsc -p tsconfig.build.json",
 		"typecheck": "tsc --noEmit",
-		"test": "vitest run --passWithNoTests"
+		"test": "vitest run --passWithNoTests",
+		"test:coverage": "vitest run --coverage --passWithNoTests",
+		"sync:versions": "node scripts/sync-versions.mjs",
+		"versions:check": "node scripts/sync-versions.mjs --check"
 	},
 	"dependencies": {
 		"@clack/prompts": "^0.11.0"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mapAntdvSize, mapAntdvTreeData } from '../antdv'
-import { mapEpButtonType, mapEpSize, mapEpTreeData, mapEpUploadFiles, normalizeEpUploadItems } from '../element-plus'
+import { mapEpButtonType, mapEpSize, mapEpTreeData, mapEpUploadFiles, normalizeEpUploadItems, resolveEpButtonStyle } from '../element-plus'
 import { UI_ADAPTER_KEY } from '../types'
 
 describe('antdv 适配器映射', () => {
@@ -37,6 +37,13 @@ describe('element-plus 适配器映射', () => {
 		expect(mapEpButtonType('dashed')).toBeUndefined()
 		expect(mapEpButtonType('text')).toBe('text')
 		expect(mapEpButtonType('link')).toBe('link')
+	})
+
+	it('resolveEpButtonStyle：非 block 保留用户 style，block 叠加 width:100%', () => {
+		expect(resolveEpButtonStyle(false, 'width: 180px')).toBe('width: 180px')
+		expect(resolveEpButtonStyle(false, undefined)).toBeUndefined()
+		expect(resolveEpButtonStyle(true, undefined)).toEqual({ width: '100%' })
+		expect(resolveEpButtonStyle(true, { color: 'red' })).toEqual([{ color: 'red' }, { width: '100%' }])
 	})
 
 	it('mapEpTreeData：统一节点 {key,title} → EP {value,label}', () => {

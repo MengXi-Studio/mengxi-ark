@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { UI_ADAPTER_KEY } from '@mengxi-ark/components'
 import { MX_RUNTIME_CONTEXT_KEY } from '@mengxi-ark/biz-components'
 import { makeStubAdapter } from '../../../__tests__/stub-adapter'
@@ -92,6 +92,28 @@ describe('QueryRenderer', () => {
 		expect(wrapper.find('.stub-range-picker').exists()).toBe(false)
 	})
 
+	it('未声明 width → 控件默认 220px；显式 width 覆盖默认值', () => {
+		const wrapper = mountQuery({
+			kind: 'query',
+			fields: [
+				{ type: 'input', field: 'name' },
+				{ type: 'select', field: 'status', width: 120, options: [{ label: '启用', value: '1' }] }
+			]
+		})
+		expect((wrapper.find('.stub-input').element as HTMLElement).style.width).toBe('220px')
+		expect((wrapper.find('.stub-select').element as HTMLElement).style.width).toBe('120px')
+	})
+
+	it('props.style 为字符串时与默认宽度合并，不丢用户样式', () => {
+		const wrapper = mountQuery({
+			kind: 'query',
+			fields: [{ type: 'input', field: 'name', props: { style: 'color: red' } }]
+		})
+		const el = wrapper.find('.stub-input').element as HTMLElement
+		expect(el.style.width).toBe('220px')
+		expect(el.style.color).toBe('red')
+	})
+
 	it('未登记类型 → warn 并跳过渲染', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 		const wrapper = mountQuery({ kind: 'query', fields: [{ type: 'ghost', field: 'g' }] })
@@ -107,7 +129,7 @@ describe('QueryRenderer', () => {
 		expect((buttons[0].element as HTMLButtonElement).disabled).toBe(true)
 	})
 
-	it('Lov 字段探测基座上下文 lovCache（回归：字段绑定不得以 undefined 覆盖 Lov 内部 options）', () => {
+	it('Lov 字段探测基座上下文 lovCache（回归：字段绑定不得以 undefined 覆盖 Lov 内部 options）', async () => {
 		const wrapper = mount(QueryRenderer, {
 			props: {
 				schema: {
@@ -129,6 +151,8 @@ describe('QueryRenderer', () => {
 				}
 			}
 		})
+		await vi.dynamicImportSettled()
+		await flushPromises()
 		const texts = wrapper
 			.find('.stub-select')
 			.findAll('option')

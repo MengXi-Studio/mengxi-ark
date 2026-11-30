@@ -2,7 +2,8 @@
  * useRequest —— 通用请求 hook（独立模式运行，不依赖任何基座）。
  *
  * 内置：loading / error 状态、竞态保护（旧响应丢弃）、取消、重试（次数 + 间隔 + 指数退避）、
- * 显式 cacheKey 缓存。卸载时自动取消在途请求；组件外调用仅跳过清理，不报错。
+ * 显式 cacheKey 缓存（TTL + 容量上限 + clearRequestCache 手动清理）。
+ * 卸载时自动取消在途请求；组件外调用仅跳过清理，不报错。
  */
 import { getCurrentInstance, onUnmounted, ref } from 'vue'
 import type { Ref } from 'vue'
@@ -15,9 +16,53 @@ const DEFAULT_RETRY_COUNT = 0
 const DEFAULT_RETRY_INTERVAL = 1000
 /** 默认关闭指数退避 */
 const DEFAULT_RETRY_BACKOFF = false
+/** 默认缓存有效期（毫秒）：5 分钟，避免过期数据长期驻留 */
+const DEFAULT_CACHE_TIME = 5 * 60 * 1000
+/** 缓存条目上限：超出按最近最少使用淘汰（读取续期） */
+const DEFAULT_CACHE_SIZE = 50
+
+/** 缓存条目：值 + 写入时间（用于 TTL 判定） */
+interface CacheRecord {
+	value: unknown
+	time: number
+}
 
 /** 模块级请求缓存：仅当 options.cacheKey 显式传入时启用，默认不缓存 */
-const requestCache = new Map<string, unknown>()
+const requestCache = new Map<string, CacheRecord>()
+
+/**
+ * 清空请求缓存。
+ *
+ * @param cacheKey - 指定缓存键时仅清除该条；缺省清空全部
+ */
+export function clearRequestCache(cacheKey?: string): void {
+	if (cacheKey === undefined) requestCache.clear()
+	else requestCache.delete(cacheKey)
+}
+
+/** 读取缓存：过期立即删除并视为未命中；命中时续期（LRU 语义） */
+function readCache(cacheKey: string, cacheTime: number): { hit: true; value: unknown } | { hit: false } {
+	const record = requestCache.get(cacheKey)
+	if (!record) return { hit: false }
+	if (cacheTime > 0 && Date.now() - record.time > cacheTime) {
+		requestCache.delete(cacheKey)
+		return { hit: false }
+	}
+	requestCache.delete(cacheKey)
+	requestCache.set(cacheKey, record)
+	return { hit: true, value: record.value }
+}
+
+/** 写入缓存：刷新时间戳并置于最新位，超出上限淘汰最旧条目 */
+function writeCache(cacheKey: string, value: unknown): void {
+	requestCache.delete(cacheKey)
+	requestCache.set(cacheKey, { value, time: Date.now() })
+	while (requestCache.size > DEFAULT_CACHE_SIZE) {
+		const oldest = requestCache.keys().next().value
+		if (oldest === undefined) break
+		requestCache.delete(oldest)
+	}
+}
 
 /**
  * 重试配置。
@@ -39,6 +84,8 @@ export interface UseRequestOptions<T, P = void> {
 	immediate?: boolean
 	/** 显式缓存键：命中缓存时先同步回填 data 再发起请求，成功结果写入缓存；默认不缓存 */
 	cacheKey?: string
+	/** 缓存有效期（毫秒），默认 5 分钟；0 表示永不过期（需自行调用 clearRequestCache 清理） */
+	cacheTime?: number
 	/** 失败自动重试配置，默认不重试 */
 	retry?: UseRequestRetryOptions
 	/** 请求成功回调（重试后成功同样触发） */
@@ -83,7 +130,7 @@ export interface UseRequestResult<T, P = void> {
  * ```
  */
 export function useRequest<T, P = void>(source: (params: P) => Promise<T>, options: UseRequestOptions<T, P> = {}): UseRequestResult<T, P> {
-	const { immediate = DEFAULT_IMMEDIATE, cacheKey, retry: retryOptions, onSuccess, onError } = options
+	const { immediate = DEFAULT_IMMEDIATE, cacheKey, cacheTime = DEFAULT_CACHE_TIME, retry: retryOptions, onSuccess, onError } = options
 	const retryCount = retryOptions?.count ?? DEFAULT_RETRY_COUNT
 	const retryInterval = retryOptions?.interval ?? DEFAULT_RETRY_INTERVAL
 	const retryBackoff = retryOptions?.backoff ?? DEFAULT_RETRY_BACKOFF
@@ -111,8 +158,9 @@ export function useRequest<T, P = void>(source: (params: P) => Promise<T>, optio
 		clearRetryTimer()
 		loading.value = true
 		error.value = undefined
-		if (cacheKey !== undefined && requestCache.has(cacheKey)) {
-			data.value = requestCache.get(cacheKey) as T
+		if (cacheKey !== undefined) {
+			const cached = readCache(cacheKey, cacheTime)
+			if (cached.hit) data.value = cached.value as T
 		}
 		let attempt = 0
 		let interval = retryInterval
@@ -123,7 +171,7 @@ export function useRequest<T, P = void>(source: (params: P) => Promise<T>, optio
 				loading.value = false
 				data.value = result
 				if (cacheKey !== undefined) {
-					requestCache.set(cacheKey, result)
+					writeCache(cacheKey, result)
 				}
 				onSuccess?.(result, params)
 				return

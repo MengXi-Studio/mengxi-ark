@@ -12,7 +12,8 @@ function createTestRouter(): Router {
 			{ path: '/', component: Empty },
 			{ path: '/a', component: Empty, meta: { title: '页面A' } },
 			{ path: '/b', component: Empty, meta: { title: '页面B' } },
-			{ path: '/c', component: Empty }
+			{ path: '/c', component: Empty },
+			{ path: '/login', component: Empty, meta: { layout: false } }
 		]
 	})
 }
@@ -22,12 +23,32 @@ function flushNavigation(): Promise<void> {
 	return new Promise(resolve => setTimeout(resolve, 0))
 }
 
+/** 内存版 Storage，用于验证 sessionStorage 持久化（node 测试环境无 window） */
+function createMemoryStorage(): Storage {
+	const map = new Map<string, string>()
+	return {
+		get length() {
+			return map.size
+		},
+		clear: () => map.clear(),
+		getItem: key => map.get(key) ?? null,
+		key: index => [...map.keys()][index] ?? null,
+		removeItem: key => {
+			map.delete(key)
+		},
+		setItem: (key, value) => {
+			map.set(key, String(value))
+		}
+	} as Storage
+}
+
 describe('tabService', () => {
 	beforeEach(() => {
 		vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 	})
 	afterEach(() => {
 		vi.restoreAllMocks()
+		vi.unstubAllGlobals()
 	})
 
 	it('homeTab：初始化首页页签（closable false）', () => {
@@ -37,6 +58,142 @@ describe('tabService', () => {
 		expect(service.tabs.value).toHaveLength(1)
 		expect(service.tabs.value[0]).toMatchObject({ key: '/', title: '首页', closable: false })
 		expect(service.activeKey.value).toBe('/')
+	})
+
+	it('syncCurrentRoute：路由就绪后把当前路由补成页签（刷新 / 深链恢复）', async () => {
+		const router = createTestRouter()
+		const service = createTabService(router, {
+			homeTab: { route: '/', title: '首页' },
+			syncCurrentRoute: true
+		})
+
+		await router.push('/a')
+		await flushNavigation()
+
+		expect(service.tabs.value.map(tab => tab.key)).toEqual(['/', '/a'])
+		expect(service.tabs.value[1]).toMatchObject({ title: '页面A', closable: true })
+		expect(service.activeKey.value).toBe('/a')
+	})
+
+	it('syncCurrentRoute：公开路由（meta.layout === false）不补页签', async () => {
+		const router = createTestRouter()
+		const service = createTabService(router, {
+			homeTab: { route: '/', title: '首页' },
+			syncCurrentRoute: true
+		})
+
+		await router.push('/login')
+		await flushNavigation()
+
+		expect(service.tabs.value.map(tab => tab.key)).toEqual(['/'])
+		expect(service.activeKey.value).toBe('/')
+	})
+
+	it('syncCurrentRoute：当前路由命中 homeTab 时不重复建签', async () => {
+		const router = createTestRouter()
+		const service = createTabService(router, {
+			homeTab: { route: '/', title: '首页' },
+			syncCurrentRoute: true
+		})
+
+		await router.push('/')
+		await flushNavigation()
+
+		expect(service.tabs.value.map(tab => tab.key)).toEqual(['/'])
+		expect(service.activeKey.value).toBe('/')
+	})
+
+	it('persistTabs：开启后写入 sessionStorage，并恢复页签与激活项', async () => {
+		const storage = createMemoryStorage()
+		vi.stubGlobal('window', { sessionStorage: storage })
+		const service = createTabService(createTestRouter(), {
+			homeTab: { route: '/', title: '首页' },
+			persistTabs: true
+		})
+
+		service.open('/a')
+		await flushNavigation()
+
+		const saved = JSON.parse(storage.getItem('mx-ark-tabs') ?? '{}')
+		expect(saved.tabs.map((tab: { key: string }) => tab.key)).toEqual(['/', '/a'])
+		expect(saved.activeKey).toBe('/a')
+
+		const restored = createTabService(createTestRouter(), {
+			homeTab: { route: '/', title: '首页' },
+			persistTabs: true
+		})
+		expect(restored.tabs.value.map(tab => tab.key)).toEqual(['/', '/a'])
+		expect(restored.activeKey.value).toBe('/a')
+	})
+
+	it('persistTabs：默认关闭时不读写 sessionStorage', async () => {
+		const storage = createMemoryStorage()
+		vi.stubGlobal('window', { sessionStorage: storage })
+		const service = createTabService(createTestRouter(), { homeTab: { route: '/', title: '首页' } })
+
+		service.open('/a')
+		await flushNavigation()
+
+		expect(storage.getItem('mx-ark-tabs')).toBeNull()
+	})
+
+	it('persistKey：不同键位的应用页签互不干扰', async () => {
+		const storage = createMemoryStorage()
+		vi.stubGlobal('window', { sessionStorage: storage })
+
+		const appA = createTabService(createTestRouter(), {
+			homeTab: { route: '/', title: '首页' },
+			persistTabs: true,
+			persistKey: 'app-a'
+		})
+		appA.open('/a')
+		await flushNavigation()
+
+		const appB = createTabService(createTestRouter(), {
+			homeTab: { route: '/', title: '首页' },
+			persistTabs: true,
+			persistKey: 'app-b'
+		})
+		expect(appB.tabs.value.map(tab => tab.key)).toEqual(['/'])
+
+		appB.open('/b')
+		await flushNavigation()
+
+		const restoredA = createTabService(createTestRouter(), {
+			homeTab: { route: '/', title: '首页' },
+			persistTabs: true,
+			persistKey: 'app-a'
+		})
+		expect(restoredA.tabs.value.map(tab => tab.key)).toEqual(['/', '/a'])
+	})
+
+	it('persistTabs：存储内容损坏时忽略并按空状态启动', () => {
+		const storage = createMemoryStorage()
+		storage.setItem('mx-ark-tabs', '{not-json')
+		vi.stubGlobal('window', { sessionStorage: storage })
+
+		const service = createTabService(createTestRouter(), {
+			homeTab: { route: '/', title: '首页' },
+			persistTabs: true
+		})
+		expect(service.tabs.value.map(tab => tab.key)).toEqual(['/'])
+	})
+
+	it('persistTabs + syncCurrentRoute：刷新地址优先于持久化的激活项', async () => {
+		const storage = createMemoryStorage()
+		vi.stubGlobal('window', { sessionStorage: storage })
+		const router = createTestRouter()
+		const service = createTabService(router, {
+			homeTab: { route: '/', title: '首页' },
+			persistTabs: true,
+			syncCurrentRoute: true
+		})
+
+		await router.push('/b')
+		await flushNavigation()
+
+		expect(service.tabs.value.map(tab => tab.key)).toEqual(['/', '/b'])
+		expect(service.activeKey.value).toBe('/b')
 	})
 
 	it('open（默认 tab 模式）：push 路由 + 新页签 + 激活，标题回退 meta.title', async () => {
@@ -188,6 +345,7 @@ describe('tabService 批量关闭与刷新', () => {
 	})
 	afterEach(() => {
 		vi.restoreAllMocks()
+		vi.unstubAllGlobals()
 	})
 
 	/** 准备 homeTab(/) + /a /b /c 三个页签，当前激活 /b */

@@ -95,6 +95,50 @@ function openPickDialog(): void {
 </script>
 ```
 
+## Maintaining Menus at Runtime
+
+Besides module registration, menus can be added dynamically (e.g. a report catalog fetched asynchronously):
+
+```ts
+// Append under an existing parent; a missing parentKey only warns and is ignored
+runtime.menuService.addMenu({ key: 'report-center', title: 'Report Center', path: '/report' }, { parentKey: 'system' })
+
+// Same-key overwrite (later registration replaces the earlier one)
+runtime.menuService.addMenu({ key: 'report-center', title: 'Analytics', path: '/report' })
+
+// Remove
+runtime.menuService.removeMenu('report-center')
+
+// Read the reactive menu tree (custom breadcrumbs / search)
+const menus = runtime.menuService.menus.value
+```
+
+## Consuming Permissions
+
+Permissions declared by modules are merged with the initial context and can be checked directly in pages and components:
+
+```vue
+<script setup lang="ts">
+import { useAuth } from '@mengxi-ark/hooks'
+
+const { hasPermission } = useAuth()
+</script>
+
+<template>
+	<a-button v-if="hasPermission('system:user:view')">Add User</a-button>
+</template>
+```
+
+Without runtime, `useAuth` falls back to a safe default (`hasPermission` always `false`) and never throws; pass an adapter explicitly to override.
+
+## Notes
+
+- Registering a duplicate `id` **throws synchronously** (`Error`); wrap async remote module loading in `try/catch` and surface a message to avoid a blank screen.
+- Prefix route `name`s with the module name; if a name collides with the host or another module, `router.addRoute` replaces the earlier route.
+- Menu same-`key` overwrite replaces the **whole node** without deep-merging `children`; re-declare the complete node when the structure changes.
+- A missing `parentKey` only warns and is ignored without blocking startup; parent menus must be registered before their children.
+- Module `onAppInit` registered before `install` runs during install; `registerModule` after install runs that module's `onAppInit` immediately and registers its routes — ensure async registration completes before users first visit those routes.
+
 See `apps/demo-platform` for a complete runnable example (the systemModule / bizModule two modules + a fallback-switching demo page).
 
 **Next**: once modules are registered, move on to [Global Context & Dual-Mode Fallback](/en/platform/context) to understand how the context reaches business components and the fallback behavior when the context is lost.

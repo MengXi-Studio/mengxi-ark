@@ -199,8 +199,8 @@ const StubTreeSelect = defineComponent({
 		multiple: { type: Boolean, default: false }
 	},
 	emits: ['update:modelValue'],
-	setup() {
-		return () => h('div', { class: 'stub-tree-select' })
+	setup(props, { slots }) {
+		return () => h('div', { class: 'stub-tree-select' }, [slots.default?.()])
 	}
 })
 

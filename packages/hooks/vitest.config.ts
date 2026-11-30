@@ -13,6 +13,12 @@ export default defineConfig({
 		__VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false
 	},
 	test: {
-		environment: 'happy-dom'
+		environment: 'happy-dom',
+		coverage: {
+			provider: 'v8',
+			include: ['src/**/*.ts'],
+			exclude: ['src/**/__tests__/**', 'src/**/*.spec.ts'],
+			thresholds: { statements: 85, branches: 78, functions: 85, lines: 88 }
+		}
 	}
 })

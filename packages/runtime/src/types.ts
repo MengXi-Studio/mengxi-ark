@@ -200,6 +200,10 @@ export interface ArkRuntimeOptions {
 	collapsible?: boolean
 	/** 首页页签（不可关闭；不传则无首页页签） */
 	homeTab?: { route: RouteLocationRaw; title: string }
+	/** 是否用 sessionStorage 持久化已打开页签，刷新后恢复（默认 false；弹窗页签不参与持久化） */
+	persistTabs?: boolean
+	/** 页签持久化的 sessionStorage 键（默认 `mx-ark-tabs`；同 origin 多应用时用于隔离存储） */
+	persistKey?: string
 	/** 会话过期快捷钩子（等价 runtime.onSessionExpired） */
 	onSessionExpired?: SessionExpiredHook
 }

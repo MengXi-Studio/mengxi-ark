@@ -22,46 +22,28 @@ import '@mengxi-ark/theme'
 
 ## Token 类目
 
-| 类目     | 源文件                   | 内容                                                                                                                                                                              |
-| -------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 色板     | `tokens/color.scss`      | 品牌色梯度 `--mx-color-primary-1..10`（seed `#1677ff`）、灰阶 `--mx-gray-1..14`、功能色基础值                                                                                     |
-| 语义层   | `semantic.scss`          | 功能色 `--mx-color-success / warning / danger / info`、品牌派生 `--mx-color-primary-hover / active`、文本 `--mx-color-text-*`、背景 `--mx-color-bg-*`、边框 `--mx-color-border-*` |
-| 间距     | `tokens/spacing.scss`    | `--mx-spacing-xs(4px) / sm(8px) / md(12px) / lg(16px) / xl(24px)`                                                                                                                 |
-| 圆角     | `tokens/radius.scss`     | `--mx-radius-sm(4px) / base(6px) / lg(8px) / round(9999px)`                                                                                                                       |
-| 阴影     | `tokens/shadow.scss`     | `--mx-shadow-sm / base / lg`（暗色下自动加深）                                                                                                                                    |
-| 字体排版 | `tokens/typography.scss` | 字号 `--mx-font-size-xs..xl`、行高 `--mx-line-height-*`、字重 `--mx-font-weight-*`、字体族 `--mx-font-family-base / code`                                                         |
-| 层级     | `tokens/z-index.scss`    | `--mx-z-base / sticky / dropdown / drawer / modal / message`（基准 0/100/1000/1200/2000/3000）                                                                                    |
-| 基础样式 | `base.scss`              | reset、排版、`.mx-empty` 空状态、`.mx-loading` 加载范式                                                                                                                           |
+| 类目         | 子页                                       | 一句话说明                                                                                       |
+| ------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| 色板与语义色 | [色板与语义色](/api/theme/color)           | 品牌色梯度 `--mx-color-primary-1..10`、灰阶 `--mx-gray-1..14`，以及文本 / 背景 / 边框 / 功能色语义 |
+| 间距         | [间距](/api/theme/spacing)                 | `--mx-spacing-xs / sm / md / lg / xl` 五档间距梯度                                                |
+| 圆角         | [圆角](/api/theme/radius)                  | `--mx-radius-sm / base / lg / round` 四档圆角                                                     |
+| 阴影         | [阴影](/api/theme/shadow)                  | `--mx-shadow-sm / base / lg` 三级阴影，暗色下自动加深                                             |
+| 字体排版     | [字体排版](/api/theme/typography)          | 字号 `--mx-font-size-xs..xl`、行高、字重与字体族 token                                            |
+| 层级         | [z-index 层级](/api/theme/z-index)         | 全库统一的浮层层级表与「基准 + 10」叠加微调约定                                                   |
+| 暗色模式     | [暗色模式](/api/theme/dark)                | `data-theme="dark"` / `.mx-theme-dark` 下的语义层与阴影覆盖值                                     |
+| 业务覆盖     | [业务覆盖](/api/theme/override)            | 重定义同名 `--mx-*` 变量完成品牌换肤，无需 fork                                                   |
+
+> 入口 `index.scss` 还会引入 `base.scss`（reset、排版、`.mx-empty` 空状态、`.mx-loading` 加载范式），随包自动生效，无独立子页。
 
 分层约定：基础层（色板 / 梯度）与语义层两级，语义层变量引用基础层，禁止直写色值；组件样式只允许消费 `var(--mx-*)`。
 
-## 暗色模式
+## 学习路径
 
-宿主根节点挂 `data-theme="dark"`（或 `.mx-theme-dark`）即可，暗色只覆盖语义层变量与阴影，色板保持不变：
+按「先能写页面 → 再做细节 → 最后做换肤与桥接」推进：
 
-```ts
-document.documentElement.dataset.theme = 'dark' // 传 '' 恢复亮色
-```
-
-```html
-<body data-theme="dark">
-	<!-- 或 <body class="mx-theme-dark"> -->
-</body>
-```
-
-## 业务覆盖方式
-
-在自有样式表中重定义同名 `--mx-*` 变量即可，CSS Variables 运行时覆盖生效，无需 fork theme：
-
-```css
-:root {
-	--mx-color-primary: #0958d9;
-	--mx-color-success: #00b42a;
-	--mx-radius-base: 4px;
-}
-```
-
-覆盖只影响语义层取值，不影响梯度定义；派生态（hover / active）如需一致请一并覆盖对应 token。
+1. **入门**：[色板与语义色](/api/theme/color) → [间距](/api/theme/spacing) → [圆角](/api/theme/radius)：覆盖日常页面绝大多数取色、留白与形状需求。
+2. **进阶**：[阴影](/api/theme/shadow) → [字体排版](/api/theme/typography) → [z-index 层级](/api/theme/z-index)：处理浮层抬升、排版节奏与叠放顺序。
+3. **精通**：[暗色模式](/api/theme/dark) → [业务覆盖](/api/theme/override)：掌握亮暗两套语义取值，并通过覆盖 token 完成品牌换肤；配合 `adapters/` 把 `--ant-*` / `--el-*` 桥接到 `--mx-*`，保证 UI 库组件与自研样式视觉一致。
 
 ## 使用示例
 

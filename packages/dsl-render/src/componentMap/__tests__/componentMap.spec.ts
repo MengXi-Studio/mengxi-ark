@@ -26,4 +26,11 @@ describe('componentMap', () => {
 		const map = createComponentMap(undefined, stubAdapter)
 		expect(map.input.component).toBe(stubAdapter.Input)
 	})
+
+	it('跨组件实体条目不随构建重建（异步包装器单例，避免 computed 重算导致重挂载）', () => {
+		const first = buildDefaultComponentMap(stubAdapter)
+		const second = buildDefaultComponentMap(stubAdapter)
+		expect(first.lov.component).toBe(second.lov.component)
+		expect(first.enhanceTable.component).toBe(second.enhanceTable.component)
+	})
 })

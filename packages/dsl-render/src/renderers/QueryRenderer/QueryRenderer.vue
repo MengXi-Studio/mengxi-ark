@@ -47,6 +47,9 @@ const shownItems = computed(() =>
 	})
 )
 
+/** 未声明 width 时的默认控件宽度：避免查询区控件在 flex 行内收缩到只剩箭头，下拉浮层随之塌缩 */
+const DEFAULT_FIELD_WIDTH = 220
+
 /**
  * 字段绑定 props（undefined 值一律不下发）：
  * 显式绑定 undefined 会经 attrs 透传覆盖动态组件根节点上的同名绑定（如 Lov 内部 options）。
@@ -56,8 +59,12 @@ function fieldBinds(field: QueryFieldSchema): Record<string, unknown> {
 	if (field.options !== undefined) binds.options = field.options
 	if (field.placeholder !== undefined) binds.placeholder = field.placeholder
 	if (field.disabled !== undefined) binds.disabled = field.disabled
-	if (field.width !== undefined) {
-		binds.style = typeof field.width === 'number' ? { width: `${field.width}px` } : { width: field.width }
+	const widthValue = field.width ?? DEFAULT_FIELD_WIDTH
+	const width = typeof widthValue === 'number' ? `${widthValue}px` : widthValue
+	if (typeof binds.style === 'string') {
+		binds.style = [binds.style, { width }]
+	} else {
+		binds.style = { ...(typeof binds.style === 'object' && binds.style !== null ? (binds.style as Record<string, unknown>) : {}), width }
 	}
 	return binds
 }

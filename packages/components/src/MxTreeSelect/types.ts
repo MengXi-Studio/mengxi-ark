@@ -23,5 +23,10 @@ export interface MxTreeSelectEmits {
 }
 
 export interface MxTreeSelectSlots {
+	/**
+	 * 默认插槽：透传到底层树选择，用于自定义节点内容。
+	 * 仅在 Element Plus 适配器下生效（el-tree-select 的 default 插槽语义）；
+	 * Ant Design Vue 的 TreeSelect 无同名语义，该适配器下传入不会改变节点渲染。
+	 */
 	default?: () => unknown
 }

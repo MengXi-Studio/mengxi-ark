@@ -16,7 +16,34 @@ pnpm create mengxi-ark
 交互式选择：
 
 1. **模板**：`light`（轻量模式）或 `platform`（中台基座）；
-2. **目录名**：目标工程目录（非空目录需二次确认）。
+2. **可选能力**：按模板过滤后的能力多选（默认不启用）；
+3. **目录名**：目标工程目录（非空目录需二次确认）。
+
+### 命令参数（CI / 脚本化）
+
+```bash
+pnpm create mengxi-ark my-app --template platform --with persist-tabs -y
+```
+
+| 参数 | 说明 |
+| --- | --- |
+| `-t, --template <light\|platform>` | 指定模板，跳过交互选择 |
+| `-w, --with <能力[,能力]>` | 启用可选能力，可重复传参 |
+| `-y, --yes` | 非交互模式；必须同时指定 `--template` |
+| `--list-features` | 输出能力与兼容模板矩阵后退出 |
+| `-h, --help` | 显示帮助 |
+
+无参数时与原交互流程一致；`--yes` 下目录名缺省为 `my-ark-app`，目标目录非空会直接报错而不覆盖。
+
+### 可选能力
+
+| 能力 | 兼容模板 | 说明 |
+| --- | --- | --- |
+| `persist-tabs` | `platform` | 注入 `persistTabs: true` + `persistKey`，刷新后恢复已打开页签 |
+| `auth` | `platform` | 登录页 + 路由守卫 + token 刷新 + 登出；接口占位走 `VITE_API_BASE` |
+| `dsl` | `platform` | 新增 `@mengxi-ark/dsl-render` 与 Schema 示例页，路由 / 菜单一并接入 |
+
+能力采用 overlay 叠加（新增文件 + 模板锚点注入），不生成模板变体；未知能力、模板不兼容、锚点缺失或重复注入都会直接失败，避免产出半成品工程。
 
 ## 模板说明
 
@@ -30,7 +57,7 @@ pnpm create mengxi-ark
 - `light/.trae/rules/ark-light.md`：轻量模式用法速查（主题覆盖、双模式 props、按需导入）
 - `platform/.trae/rules/ark-platform.md`：中台模式用法速查（模块注册、上下文探测、Tab 工作台）
 
-> 模板内框架包版本与 cli 自身版本绑定对齐（`__ARK_VERSION__` 注入），保证生成工程各 `@mengxi-ark/*` 版本一致。
+> 模板内 `__ARK_VERSION__` 只是占位初值；生成结束前会按各包真实版本逐包覆写 `@mengxi-ark/*` 依赖（版本映射由 `scripts/sync-versions.mjs` 在构建 / 发版时同步），避免 cli 与 theme / runtime 等独立发版造成错位。
 
 ## 仓库内开发模板
 

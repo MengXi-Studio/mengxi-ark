@@ -1,13 +1,18 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useRequest } from '../index'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearRequestCache, useRequest } from '../index'
 
 /** 等待一个宏任务，确保已 resolve 的 promise 链完整跑完 */
 function flush(): Promise<void> {
 	return new Promise(resolve => setTimeout(resolve, 0))
 }
 
+beforeEach(() => {
+	clearRequestCache()
+})
+
 afterEach(() => {
 	vi.useRealTimers()
+	vi.restoreAllMocks()
 })
 
 describe('useRequest', () => {
@@ -161,6 +166,70 @@ describe('useRequest', () => {
 		await flush()
 		expect(request.data.value).toBe('second')
 		expect(source).toHaveBeenCalledTimes(2)
+	})
+
+	it('cacheTime：超过有效期不回填过期缓存', async () => {
+		let now = 1_000_000
+		vi.spyOn(Date, 'now').mockImplementation(() => now)
+		await useRequest(async () => 'stale', { immediate: false, cacheKey: 'ttl-key', cacheTime: 1000 }).run()
+
+		now += 1001
+		let resolve!: (value: string) => void
+		const next = useRequest(
+			() =>
+				new Promise<string>(r => {
+					resolve = r
+				}),
+			{ immediate: false, cacheKey: 'ttl-key', cacheTime: 1000 }
+		)
+		void next.run()
+		expect(next.data.value).toBe(null)
+		resolve('fresh')
+		await flush()
+		expect(next.data.value).toBe('fresh')
+	})
+
+	it('cacheTime: 0 表示永不过期', async () => {
+		let now = 1_000_000
+		vi.spyOn(Date, 'now').mockImplementation(() => now)
+		await useRequest(async () => 'cached', { immediate: false, cacheKey: 'forever-key', cacheTime: 0 }).run()
+
+		now += 365 * 24 * 60 * 60 * 1000
+		const next = useRequest(() => new Promise<string>(() => {}), { immediate: false, cacheKey: 'forever-key', cacheTime: 0 })
+		void next.run()
+		expect(next.data.value).toBe('cached')
+	})
+
+	it('clearRequestCache：指定 key / 全部清除后不再回填', async () => {
+		await useRequest(async () => 'a', { immediate: false, cacheKey: 'clear-a' }).run()
+		await useRequest(async () => 'b', { immediate: false, cacheKey: 'clear-b' }).run()
+
+		clearRequestCache('clear-a')
+		const onlyA = useRequest(() => new Promise<string>(() => {}), { immediate: false, cacheKey: 'clear-a' })
+		void onlyA.run()
+		expect(onlyA.data.value).toBe(null)
+
+		const stillB = useRequest(() => new Promise<string>(() => {}), { immediate: false, cacheKey: 'clear-b' })
+		void stillB.run()
+		expect(stillB.data.value).toBe('b')
+
+		clearRequestCache()
+		const clearedB = useRequest(() => new Promise<string>(() => {}), { immediate: false, cacheKey: 'clear-b' })
+		void clearedB.run()
+		expect(clearedB.data.value).toBe(null)
+	})
+
+	it('缓存上限：超过 50 条按最旧淘汰', async () => {
+		for (let i = 0; i < 51; i += 1) {
+			await useRequest<string, number>(async key => `v${key}`, { immediate: false, cacheKey: `cap-${i}` }).run(i)
+		}
+		const evicted = useRequest(() => new Promise<string>(() => {}), { immediate: false, cacheKey: 'cap-0' })
+		void evicted.run()
+		expect(evicted.data.value).toBe(null)
+
+		const retained = useRequest(() => new Promise<string>(() => {}), { immediate: false, cacheKey: 'cap-50' })
+		void retained.run()
+		expect(retained.data.value).toBe('v50')
 	})
 
 	it('refresh 重放上次请求参数', async () => {

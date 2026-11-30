@@ -10,6 +10,7 @@ import 'ant-design-vue/dist/reset.css'
 import App from './App.vue'
 import { router } from './router'
 import { systemModule } from './modules/systemModule'
+// @ark-feature:imports
 
 // createArkRuntime：Vue 插件 + 实例句柄二合一
 const runtime = createArkRuntime({
@@ -24,6 +25,7 @@ const runtime = createArkRuntime({
 			{ key: 'logout', label: '退出登录', icon: LogoutOutlined, divided: true }
 		],
 		onClick: key => {
+			// @ark-feature:user-menu
 			if (key === 'profile') console.log('跳转个人中心')
 			if (key === 'logout') console.log('在此调用登出逻辑')
 		}
@@ -54,8 +56,12 @@ const runtime = createArkRuntime({
 	onSessionExpired: () => {
 		// 登出决策由基座注册方决定（hook 自身不跳转路由）
 		console.warn('会话已过期，可在此跳转登录页')
-	}
+		// @ark-feature:session-expired
+	},
+	// @ark-feature:runtime-options
 })
+
+// @ark-feature:after-runtime
 
 const app = createApp(App)
 app.use(router)

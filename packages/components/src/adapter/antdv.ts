@@ -10,6 +10,8 @@
  */
 import { defineAsyncComponent, defineComponent, h } from 'vue'
 import type { Component, PropType, VNode } from 'vue'
+import dayjs from 'dayjs'
+import type { Dayjs } from 'dayjs'
 import type { MxColumn, MxPaginationState, MxRowSelection, MxSelectOption, MxSize, MxTreeNode, MxUploadItem, UiAdapter } from './types'
 
 /** 动态加载 ant-design-vue（不出现在顶层 import，保持 optional peer 语义） */
@@ -20,7 +22,7 @@ const loadAntd = (): Promise<typeof import('ant-design-vue')> => import('ant-des
 // 保留强类型会让 h() 双向推断产生大量误报，适配器边界按 any props 渲染。
 const AsyncInput: Component = defineAsyncComponent(() => loadAntd().then(m => m.Input))
 const AsyncSelect: Component = defineAsyncComponent(() => loadAntd().then(m => m.Select))
-const AsyncDatePicker: Component = defineAsyncComponent(() => loadAntd().then(m => m.DatePicker))
+const AsyncRangePicker: Component = defineAsyncComponent(() => loadAntd().then(m => m.DatePicker.RangePicker))
 const AsyncButton: Component = defineAsyncComponent(() => loadAntd().then(m => m.Button))
 const AsyncTable: Component = defineAsyncComponent(() => loadAntd().then(m => m.Table))
 const AsyncModal: Component = defineAsyncComponent(() => loadAntd().then(m => m.Modal))
@@ -49,6 +51,19 @@ export function mapAntdvTreeData(nodes: MxTreeNode[]): Array<Record<string, unkn
 		disabled: node.disabled,
 		children: node.children ? mapAntdvTreeData(node.children) : undefined
 	}))
+}
+
+/**
+ * 契约字符串区间 → antdv RangePicker 受控值。
+ *
+ * antdv 的 valueFormat 仅作用于 change 输出，输入侧要求 dayjs 对象；
+ * 直传字符串会触发 `date.locale is not a function`。空值 / 非法日期返回 undefined（非受控）。
+ */
+export function toAntdvRangeValue(value: readonly [string, string] | null): [Dayjs, Dayjs] | undefined {
+	if (!value || !value[0] || !value[1]) return undefined
+	const start = dayjs(value[0])
+	const end = dayjs(value[1])
+	return start.isValid() && end.isValid() ? [start, end] : undefined
 }
 
 // ---------- Input ----------
@@ -140,11 +155,10 @@ const AntdvRangePicker = defineComponent({
 	setup(props, { attrs, emit, slots }) {
 		return () =>
 			h(
-				AsyncDatePicker,
+				AsyncRangePicker,
 				{
 					...attrs,
-					picker: 'range',
-					value: props.modelValue ?? undefined,
+					value: toAntdvRangeValue(props.modelValue),
 					valueFormat: 'YYYY-MM-DD',
 					size: mapAntdvSize(props.size),
 					placeholder: props.placeholder ? [props.placeholder, props.placeholder] : undefined,

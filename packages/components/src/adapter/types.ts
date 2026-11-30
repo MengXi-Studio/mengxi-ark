@@ -93,6 +93,9 @@ export interface UiAdapter {
 	 * 事件：pageChange(current, size)、sortChange(field, order)、rowClick(record, index)、
 	 * rowDblclick(record, index)。
 	 *
+	 * 行类名：rowClassName 透传到底层表格（string 或 (record, index) => string），
+	 * 用于选中行高亮等行级样式，样式需由使用方在自身样式表中按类名定义。
+	 *
 	 * 行展开（受控契约）：expandedRowKeys 传 undefined 时整体不启用展开；
 	 * 传数组时启用展开列并受控——槽 expandedRow({ record, index }) 渲染展开内容，
 	 * 展开态变化经 update:expandedRowKeys(keys) 抛回宿主（v-model:expanded-row-keys）。

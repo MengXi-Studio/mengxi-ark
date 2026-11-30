@@ -10,6 +10,8 @@
 	// —— 品牌色派生（antd 色板规律：hover 浅一档，active 深一档） ——
 	--mx-color-primary-hover: #{color.$mx-primary-5};
 	--mx-color-primary-active: #{color.$mx-primary-7};
+	// primary 浅底：选中行 / 选中项背景（表格选中行等）
+	--mx-color-primary-bg: #{color.$mx-primary-1};
 
 	// —— 功能色 ——
 	--mx-color-success: #{color.$mx-success};

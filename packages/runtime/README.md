@@ -34,6 +34,23 @@ app.use(router)
 app.use(runtime) // 装配基座；runtime.registerModule 可延迟注册后续模块
 ```
 
+### 按需入口
+
+只使用纯逻辑能力（不需要内置工作台 Layout / ant-design-vue）时，走无头入口：
+
+```ts
+import { createTabService, createMenuService, createSessionService } from '@mengxi-ark/runtime/services'
+```
+
+需要单独挂载内置 Layout 时：
+
+```ts
+import { ArkWorkbenchLayout } from '@mengxi-ark/runtime/layout'
+import '@mengxi-ark/runtime/style.css'
+```
+
+> 包根入口保持完整能力（插件 + 全部 service + Layout）；`./services` 不加载 Layout，适合自带壳层的项目。
+
 ## 能力清单
 
 | 模块                     | 职责                                                                     |

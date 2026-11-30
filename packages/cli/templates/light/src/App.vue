@@ -12,7 +12,7 @@ import { Lov } from '@mengxi-ark/biz-components'
 
 const STATUS_MAPPING: StatusTagMapping = {
 	'1': { label: '启用', tone: 'success' },
-	'0': { label: '停用', tone: 'danger' }
+	'0': { label: '停用', tone: 'error' }
 }
 
 const gender = ref<string | null>(null)

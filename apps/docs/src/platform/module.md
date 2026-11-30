@@ -92,6 +92,50 @@ function openPickDialog(): void {
 </script>
 ```
 
+## 运行期维护菜单
+
+模块注册之外，也可以在运行期动态加菜单（例如异步拉取报表目录）：
+
+```ts
+// 追加到已有父菜单；parentKey 不存在时仅告警并忽略
+runtime.menuService.addMenu({ key: 'report-center', title: '报表中心', path: '/report' }, { parentKey: 'system' })
+
+// 同 key 覆盖（后注册替换先注册）
+runtime.menuService.addMenu({ key: 'report-center', title: '数据分析', path: '/report' })
+
+// 移除
+runtime.menuService.removeMenu('report-center')
+
+// 读取响应式菜单树（如自定义面包屑 / 搜索）
+const menus = runtime.menuService.menus.value
+```
+
+## 权限消费
+
+模块声明的 `permissions` 与初始上下文合并后，页面与组件可直接判断：
+
+```vue
+<script setup lang="ts">
+import { useAuth } from '@mengxi-ark/hooks'
+
+const { hasPermission } = useAuth()
+</script>
+
+<template>
+	<a-button v-if="hasPermission('system:user:view')">新增用户</a-button>
+</template>
+```
+
+未安装 runtime 时 `useAuth` 走安全默认（`hasPermission` 恒为 `false`），不会报错；业务可显式传入 adapter 覆盖。
+
+## 注意事项
+
+- `id` 重复注册会**同步抛错**（`Error`），异步加载远程模块时要 `try/catch` 并提示，避免白屏。
+- 路由 `name` 建议带模块前缀；与宿主或其他模块同名时，`router.addRoute` 会覆盖先注册的路由。
+- 菜单同 `key` 覆盖是**节点级替换**，不深合并 `children`；结构调整时请重新声明完整节点。
+- `parentKey` 未命中只告警并忽略，不阻断启动；父菜单必须先于子菜单注册。
+- install 前注册的模块 `onAppInit` 在 install 时执行；install 后 `registerModule` 会立即执行该模块的 `onAppInit` 并注册路由——异步注册请确保在用户首次访问对应路由前完成。
+
 完整可运行示例见 `apps/demo-platform`（systemModule / bizModule 两模块 + 降级切换演示页）。
 
 **下一步**：模块注册完成后，进入 [全局上下文与双模式降级](/platform/context)理解上下文如何下发给业务组件、以及上下文丢失时的降级行为。

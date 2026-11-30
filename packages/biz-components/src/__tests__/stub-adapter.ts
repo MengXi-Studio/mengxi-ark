@@ -105,15 +105,19 @@ const StubDataTable = defineComponent({
 		expandedRowKeys: { type: Array as PropType<Array<string | number> | undefined>, default: undefined }
 	},
 	emits: ['pageChange', 'sortChange', 'rowClick', 'rowDblclick', 'update:expandedRowKeys'],
-	setup(props, { slots }) {
+	setup(props, { slots, attrs }) {
 		return () =>
 			h('div', { class: 'stub-datatable' }, [
 				h('span', { class: 'stub-datatable__count' }, String(props.dataSource.length)),
 				...props.dataSource.flatMap((record, index) => {
 					const key = typeof props.rowKey === 'function' ? props.rowKey(record) : (record[props.rowKey as string] as string | number)
 					const expanded = props.expandedRowKeys?.map(String).includes(String(key)) ?? false
+					// 行类名透传（对齐真实适配器契约）：函数式或字符串，附加到单元格上便于断言
+					// （模板 :row-class-name 在 attrs 中键名为 kebab-case，两种键名都兼容）
+					const rowClassName = attrs.rowClassName ?? attrs['row-class-name']
+					const rowClass = typeof rowClassName === 'function' ? (rowClassName as (row: Record<string, unknown>, i: number) => string)(record, index) : (rowClassName as string | undefined)
 					const cells = props.columns.map(col =>
-						h('div', { class: `stub-datatable__cell stub-datatable__cell--${col.dataIndex}`, key: `${index}-${String(col.dataIndex)}` }, [
+						h('div', { class: `stub-datatable__cell stub-datatable__cell--${col.dataIndex}${rowClass ? ` ${rowClass}` : ''}`, key: `${index}-${String(col.dataIndex)}` }, [
 							slots.bodyCell?.({
 								column: { dataIndex: col.dataIndex, title: col.title },
 								record,

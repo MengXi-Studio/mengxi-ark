@@ -1,4 +1,4 @@
-# Migration Guide
+﻿# Migration Guide
 
 Three migration paths: moving native antdv / Element Plus projects onto MengXi Ark components, replacing hand-written boilerplate with hooks, and upgrading between beta.x versions. Before the official v1.0.0 release, all
 breaking changes and migration steps are governed by the [release announcements in Discussions](https://github.com/MengXi-Studio/mengxi-ark/discussions).
@@ -104,7 +104,7 @@ const { dataSource, loading, pagination, sort, filters, run, search, reset } = u
 
 - The source receives the merged parameters: extra query conditions + `currentPage / pageSize` + `sortField / sortOrder` + `filters`, and returns `{ list, total }`;
 - `search` returns to page 1 and queries with merged conditions; `reset` restores the default conditions, clears sorting and filters, and returns to page 1;
-- The `pagination` structure feeds straight into the `pagination` prop of [EnhanceTable](/en/api/enhancetable), closing the loop with the `@page-change` event.
+- The `pagination` structure feeds straight into the `pagination` prop of [EnhanceTable](/en/api/advanced/enhancetable), closing the loop with the `@page-change` event.
 
 For a complete runnable example, see the [hooks API docs](/en/api/hooks) and `apps/demo-light/src/demos/HooksDemo.vue`.
 

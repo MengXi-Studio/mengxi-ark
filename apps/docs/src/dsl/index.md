@@ -52,6 +52,8 @@ const querySchema: QuerySchema = {
 }
 ```
 
+字段未声明 `width` 时控件默认宽度为 `220px`（避免 flex 行内收缩到只剩箭头）；需要更宽/更窄时显式传 `width: number | string`。
+
 ### FormSchema —— 表单
 
 ```ts
@@ -127,7 +129,7 @@ function handleSubmit(values: Record<string, unknown>) {
 | --------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `QueryRenderer` | `schema` / `componentMap?`                                             | `search(values)` / `reset()`                                                     |
 | `FormRenderer`  | `schema` / `modelValue` (v-model) / `componentMap?`                    | `update:modelValue` / `submit(values)` / `validateFailed(errors)`                |
-| `TableRenderer` | `schema` / `dataSource` / `pagination` / `modelValue`（document 模式） | `pageChange` / `sortChange` / `rowClick` / `save(rows)` / `rowAdd` / `rowRemove` |
+| `TableRenderer` | `schema` / `dataSource` / `pagination` / `modelValue` / `expandedRowKeys`（document 模式行数据与展开受控） | `pageChange` / `sortChange` / `rowClick` / `update:modelValue`（document 模式） / `save(rows)` / `rowAdd` / `rowRemove` / `update:expandedRowKeys` |
 
 `FormRenderer` 额外暴露 `validate()`（模板 ref 调用），适配嵌入 Dialog 自定义按钮的场景；
 两个渲染器均透传 `toolbar / bodyCell / expandedRow` 插槽到底层表格组件。
@@ -136,6 +138,8 @@ function handleSubmit(values: Record<string, unknown>) {
 
 `schema.type` 经组件映射表解析，默认表覆盖 13 项（适配器原子 + 跨组件实体）：
 `input / select / dateRange / treeSelect / upload / button / lov / searchForm / enhanceTable / documentTable / dialog / statusTag / emptyState`。
+其中适配器原子同步取自当前 UI 适配器；跨组件实体以异步组件惰性加载——未渲染到对应类型时，
+components / biz-components 的实体不会进入初始包（首次渲染该类型时多一次分包加载）。
 业务可整体替换同 key 条目（渲染器不硬编码组件清单）：
 
 ```vue
@@ -161,6 +165,14 @@ const myTable = defineComponent({
 - **基座联动**：runtime 基座 install 后，Lov 传 `lovCode` 探测上下文值集缓存，
   DocumentTable 列级 `permissionCode` 命中上下文 permissions 即可编辑；
 - 探测失败自动回退独立模式，无需业务显式切换（契约与 biz-components 一致）。
+
+## 注意事项
+
+- **渲染器不请求数据**：`dataSource` / `lovApi` / 提交请求都由业务提供；渲染器只负责渲染与事件抛出，不要指望它内置保存逻辑。
+- **保存事件必须业务处理**：`FormRenderer` 的提交、`TableRenderer` 的行操作均以事件抛给上层，业务在事件里调用自己的接口。
+- **映射覆盖是按键替换**：`component-map` 只替换传入的 key，未覆盖的类型仍走默认 13 项映射；整体替换需自行保证 props 契约一致。
+- **跨组件实体惰性加载**：`lov / searchForm / enhanceTable / documentTable / dialog / statusTag / emptyState` 首次渲染时异步加载，测试或 SSR 场景如需同步断言请等待一次渲染 tick。
+- **手写 SFC 优先**：DSL 适合标准 CRUD 的加速场景；交互复杂或定制密集的页面直接写 SFC，不要把业务逻辑塞进 Schema。
 
 ## 完整示例
 

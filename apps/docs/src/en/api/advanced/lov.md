@@ -206,6 +206,8 @@ const popupColumns: MxColumn[] = [
 
 The trigger area already has a default slot that can replace the displayed content entirely (e.g. an "3 selected" badge); the popup title goes through the `popupTitle` prop.
 
+Selection feedback: in **single-select** mode the popup highlights the currently selected row (restored from `v-model` on open, switched immediately on row click, without changing the outer value until confirm). Once data has loaded, if the selected row is on the current page it is scrolled to the center of the viewport — only once per open (re-searching with a keyword does not scroll again), and nothing scrolls when the selected row is on another page. **Multiple** mode expresses selection via checkboxes. The highlight background uses the theme token `--mx-color-primary-bg`, which business projects can override.
+
 ## API
 
 ### LovProps

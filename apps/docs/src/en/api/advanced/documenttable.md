@@ -1,4 +1,4 @@
-# DocumentTable Document Table
+﻿# DocumentTable Document Table
 
 A document master-table component from `@mengxi-ark/biz-components`: built on EnhanceTable capabilities + row editing state + field validation. **The save event emits the full document data; the component carries no
 submit request** (submission is handled by the business in `@save`).
@@ -8,7 +8,7 @@ submit request** (submission is handled by the business in `@save`).
 **When to use**: master-table editing of document / detail pages (add row, remove row, inline editing, save); cell-level permission control (permissionCode) with functional row-level editable; "unauthorized cells skip
 required validation" to prevent save deadlocks; child document tables embedded in row expansion.
 
-**When not to use**: purely read-only display lists (use [EnhanceTable](/en/api/enhancetable) — the editing capability would go unused); whole-page form editing (FormRenderer / handwritten SFC fits better); automatic
+**When not to use**: purely read-only display lists (use [EnhanceTable](/en/api/advanced/enhancetable) — the editing capability would go unused); whole-page form editing (FormRenderer / handwritten SFC fits better); automatic
 submit requests inside the component (DocumentTable only emits the full save data — submission is handled by the business).
 
 Row editing: double-click a row or click "edit" to enter edit mode; `editable` columns render editors (input / select); failed validation blocks save and marks the error inline.
@@ -175,6 +175,50 @@ const rows = ref<Array<Record<string, unknown>>>([
 
 <template>
 	<DocumentTable v-model="rows" :columns="columns" :permissions="permissions" row-key="id" />
+</template>
+```
+
+## Example 5: Base-Linked Mode (inject Context permissions Probing)
+
+The permission source resolves as "context `permissions` probing → `permissions` props fallback": in a base scenario the runtime publishes user permissions via
+`MX_RUNTIME_CONTEXT_KEY`, and once DocumentTable probes the context it **automatically uses it as the permission source** — the business side no longer needs to
+pass the `permissions` prop. When the context is missing it falls back to props (same-name fallback); only when both are missing does it `console.warn` once and
+treat permission as granted — not a single line of component code changes, and cell-level permission linking comes free once the base is installed.
+
+DocumentTable does not import runtime; it only probes via `MX_RUNTIME_CONTEXT_KEY` inject. The following demonstrates with a mock provide (after the runtime
+base is installed, contextService publishes the same contract):
+
+```vue
+<script setup lang="ts">
+import { provide, ref } from 'vue'
+import { DocumentTable, MX_RUNTIME_CONTEXT_KEY } from '@mengxi-ark/biz-components'
+import type { DocColumn } from '@mengxi-ark/biz-components'
+import type { MxRuntimeContext } from '@mengxi-ark/biz-components'
+
+// base scenario: runtime.install() provides internally; here we mock an equivalent context
+const mockContext: MxRuntimeContext = {
+	user: { id: 1, name: '曦舟' },
+	permissions: ['doc:edit:count'] // doc:edit:remark is absent, so the remark column renders read-only text
+}
+
+provide(MX_RUNTIME_CONTEXT_KEY, mockContext)
+
+const columns: DocColumn[] = [
+	{ dataIndex: 'name', title: '物料名称', editable: true, rules: [{ required: true }] },
+	// context doc:edit:count hit → editable
+	{ dataIndex: 'qty', title: '数量', editable: true, permissionCode: 'doc:edit:count' },
+	// context miss → read-only text (column not hidden), no permissions prop needed from the business side
+	{ dataIndex: 'remark', title: '备注', editable: true, permissionCode: 'doc:edit:remark' }
+]
+
+const rows = ref<Array<Record<string, unknown>>>([
+	{ id: 1, name: '服务器', qty: 2, remark: '机房 A' }
+])
+</script>
+
+<template>
+	<!-- note: no permissions prop — the permission source comes from context probing -->
+	<DocumentTable v-model="rows" :columns="columns" row-key="id" />
 </template>
 ```
 

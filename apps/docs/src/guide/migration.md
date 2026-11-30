@@ -1,4 +1,4 @@
-# 迁移指南
+﻿# 迁移指南
 
 三份迁移路径：从原生 antdv / Element Plus 项目迁移到曦舟组件、用 hooks 替代手写样板、以及 beta.x 版本间升级。正式 v1.0.0 发布前的全部 breaking 变更与迁移方式以
 [Discussions 版本公告](https://github.com/MengXi-Studio/mengxi-ark/discussions)为准。
@@ -101,7 +101,7 @@ const { dataSource, loading, pagination, sort, filters, run, search, reset } = u
 
 - source 接收合并后的参数：额外查询条件 + `currentPage / pageSize` + `sortField / sortOrder` + `filters`，返回 `{ list, total }`；
 - `search` 回到第 1 页并合并条件查询；`reset` 恢复默认条件、清空排序筛选并回到第 1 页；
-- `pagination` 结构直接传给 [EnhanceTable](/api/enhancetable) 的 `pagination` prop，与 `@page-change` 事件闭环。
+- `pagination` 结构直接传给 [EnhanceTable](/api/advanced/enhancetable) 的 `pagination` prop，与 `@page-change` 事件闭环。
 
 完整可运行示例见 [hooks API 文档](/api/hooks)与 `apps/demo-light/src/demos/HooksDemo.vue`。
 

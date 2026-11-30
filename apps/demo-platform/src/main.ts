@@ -51,6 +51,8 @@ const runtime = createArkRuntime({
 	},
 	modules: [systemModule, bizModule],
 	homeTab: { route: '/system/users', title: '用户管理' },
+	persistTabs: true, // 演示：刷新后恢复已打开页签（sessionStorage，可关闭）
+	persistKey: 'mx-ark-demo-platform-tabs', // 同 origin 多应用时用独立键隔离
 	onSessionExpired: () => {
 		// 登出决策由基座注册方决定（hook 自身不跳转路由）
 		console.warn('[demo-platform] 会话已过期，可在此跳转登录页')

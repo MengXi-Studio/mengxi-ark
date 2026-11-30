@@ -149,6 +149,60 @@ describe('Lov 远程接口模式（独立模式自请求）', () => {
 		await vi.waitFor(() => expect(wrapper.find('.mx-lov__text').text()).toBe('李四'))
 	})
 
+	it('单选：打开弹窗回填当前值行高亮，点击其他行即时切换', async () => {
+		const api = vi.fn().mockResolvedValue([
+			{ code: 'U1', name: '张三' },
+			{ code: 'U2', name: '李四' }
+		])
+		const wrapper = mountLov({
+			lovApi: api,
+			modelValue: 'U2',
+			fieldNames: { label: 'name', value: 'code' }
+		})
+		await vi.waitFor(() => expect(api).toHaveBeenCalled())
+		await wrapper.find('.mx-lov__trigger').trigger('click')
+
+		const findRowClassName = (): ((record: Record<string, unknown>) => string) => {
+			const attrs = wrapper.findComponent({ name: 'StubDataTable' }).vm.$attrs as Record<string, unknown>
+			return (attrs.rowClassName ?? attrs['row-class-name']) as (record: Record<string, unknown>) => string
+		}
+
+		// 打开弹窗即回填：当前值 U2 命中选中行
+		expect(findRowClassName()({ code: 'U2', name: '李四' })).toBe('mx-lov__row--selected')
+		expect(findRowClassName()({ code: 'U1', name: '张三' })).toBe('')
+
+		// 点击其他行后即时切换高亮（确定前只影响弹窗内选中态）
+		wrapper.findComponent({ name: 'StubDataTable' }).vm.$emit('rowClick', { code: 'U1', name: '张三' }, 0)
+		await wrapper.vm.$nextTick()
+		expect(findRowClassName()({ code: 'U1', name: '张三' })).toBe('mx-lov__row--selected')
+		expect(findRowClassName()({ code: 'U2', name: '李四' })).toBe('')
+	})
+
+	it('打开弹窗后自动将选中行滚动到可视区', async () => {
+		const scrollSpy = vi.fn()
+		const original = Element.prototype.scrollIntoView
+		Element.prototype.scrollIntoView = scrollSpy as unknown as typeof Element.prototype.scrollIntoView
+		try {
+			const api = vi.fn().mockResolvedValue([
+				{ code: 'U1', name: '张三' },
+				{ code: 'U2', name: '李四' }
+			])
+			const wrapper = mountLov({
+				lovApi: api,
+				modelValue: 'U2',
+				fieldNames: { label: 'name', value: 'code' }
+			})
+			await vi.waitFor(() => expect(api).toHaveBeenCalled())
+			await wrapper.find('.mx-lov__trigger').trigger('click')
+			await vi.waitFor(() => expect(scrollSpy).toHaveBeenCalled())
+			// 定位目标是选中行（含 mx-lov__row--selected 类）且居中
+			expect((scrollSpy.mock.instances[0] as Element).className).toContain('mx-lov__row--selected')
+			expect(scrollSpy).toHaveBeenCalledWith({ block: 'center' })
+		} finally {
+			Element.prototype.scrollIntoView = original
+		}
+	})
+
 	it('lovApi 分页结构 {list,total}：请求参数带 keyword / currentPage / pageSize 交互约定', async () => {
 		const api = vi.fn().mockResolvedValue({ list: [], total: 0 })
 		mountLov({ lovApi: api, params: { orgId: 7 } })

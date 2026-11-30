@@ -1,4 +1,4 @@
-# EnhanceTable 增强表格
+﻿# EnhanceTable 增强表格
 
 `@mengxi-ark/components` 通用增强表格：数据外部驱动（配合 `useTable` 返回值），内部经 UI 适配器 DataTable 能力渲染，工具栏 / 单元格 / 行展开 / 空状态四插槽兜底，空数据自动渲染 `EmptyState`。
 
@@ -6,7 +6,7 @@
 
 **何时用**：只读展示型列表（数据由外部驱动，组件不自带请求）；需要统一列配置 / 分页 / 行选择 / 排序 / 行展开契约的表格；希望空状态、尺寸语义、加载态全库一致。
 
-**何时不用**：需要行内编辑与字段校验的单据表格（交给 [DocumentTable](/api/documenttable)）；需要组件内部自行拉取数据的场景（EnhanceTable 数据一律外部驱动，请求状态用 [useTable](/api/hooks) 管理）。
+**何时不用**：需要行内编辑与字段校验的单据表格（交给 [DocumentTable](/api/advanced/documenttable)）；需要组件内部自行拉取数据的场景（EnhanceTable 数据一律外部驱动，请求状态用 [useTable](/api/hooks) 管理）。
 
 ## 示例一：基础表格
 
@@ -87,6 +87,49 @@ const rowSelection = {
 </template>
 ```
 
+## 示例四：受控行展开子表（expandedRowKeys + expandedRow 槽）
+
+行展开为**受控契约**（antdv / Element Plus 双实现收敛在适配器层，业务用法完全一致）：传 `expandedRowKeys`
+即启用展开列，展开内容经 `expandedRow` 作用域槽渲染（`{ record, index }`，子表由业务在槽内组合），
+展开变化经 `update:expanded-row-keys` 受控回抛——不传该 prop 则完全不启用展开能力。
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { EnhanceTable } from '@mengxi-ark/components'
+import type { MxColumn } from '@mengxi-ark/components'
+
+const columns: MxColumn[] = [
+	{ dataIndex: 'id', title: '编号' },
+	{ dataIndex: 'name', title: '姓名' }
+]
+
+const dataSource = [
+	{ id: 1, name: '曦舟', orders: [{ no: 'SO-001', amount: 1200 }] },
+	{ id: 2, name: '梦曦', orders: [{ no: 'SO-002', amount: 80 }] }
+]
+
+// 受控展开 keys：不传则不启用展开列
+const expandedRowKeys = ref<Array<string | number>>([1])
+</script>
+
+<template>
+	<EnhanceTable
+		v-model:expanded-row-keys="expandedRowKeys"
+		:columns="columns"
+		:data-source="dataSource"
+		row-key="id"
+	>
+		<template #expandedRow="{ record }">
+			<div class="child-orders">
+				<strong>{{ record.name }} 的订单：</strong>
+				<span v-for="order in record.orders" :key="order.no">{{ order.no }}（¥{{ order.amount }}）</span>
+			</div>
+		</template>
+	</EnhanceTable>
+</template>
+```
+
 ## API
 
 ### EnhanceTableProps
@@ -124,4 +167,4 @@ const rowSelection = {
 ## 相关教程
 
 - [组件实战](/guide/components-guide)：第 1 / 2 步演示最简用法、工具栏与 bodyCell 插槽自定义；
-- [SearchForm API](/api/searchform)：与查询区组成标准列表页范式。
+- [SearchForm API](/api/advanced/searchform)：与查询区组成标准列表页范式。

@@ -57,6 +57,8 @@ const runtime = createArkRuntime({
 	},
 	modules: [systemModule, bizModule], // 初始模块（也可安装后 registerModule）
 	homeTab: { route: '/system/users', title: '用户管理' }, // 首页页签（不可关闭）
+	persistTabs: true, // 刷新后恢复全部页签（sessionStorage，默认 false）
+	persistKey: 'mx-ark-my-app-tabs', // 存储键（默认 mx-ark-tabs；多应用同 origin 时用于隔离）
 	onSessionExpired: () => {
 		/* 登出决策由基座注册方决定 */
 	}
@@ -109,6 +111,21 @@ runtime.onSessionExpired(() => router.replace('/login'))
 - `notifyExpired()`：业务探测到过期时手动广播（触发全部 onSessionExpired 钩子）；
 - `startTokenRefresh(getToken, { intervalMs })`：轻量 token 定时刷新调度器（默认间隔 5 分钟）；getToken 返回空值或抛错视为刷新失败 → 自动停止调度并广播 expired；`stopTokenRefresh()` 停止。
 
+```ts
+runtime.sessionService.startTokenRefresh(
+	async () => {
+		const token = await refreshTokenApi()
+		return token ?? null // 空值 / 抛错 = 刷新失败：停止调度并广播 expired
+	},
+	{ intervalMs: 10 * 60 * 1000 }
+)
+
+// 登出或切换账号时停止调度
+runtime.sessionService.stopTokenRefresh()
+```
+
+注意：service 只负责广播，**自身不跳转路由**；登出跳转由 `onSessionExpired` 注册方决定（如 `router.replace('/login')`）。重复调用 `startTokenRefresh` 会先停止上一个调度器，不会叠加定时器。
+
 ## Tab 工作台（tabService）
 
 ```ts
@@ -130,11 +147,38 @@ runtime.tabService.refresh(key) // 刷新页签（非激活页签先激活再重
 
 内置 Layout 将 tabs / activeKey / dialogs 渲染为页签条与 MxDialog 弹窗容器；自定义 Layout 时消费同样的响应式状态即可。
 
+### 状态与参数
+
+| 状态          | 类型                 | 说明                                                                 |
+| ------------- | -------------------- | -------------------------------------------------------------------- |
+| `tabs`        | `Ref<TabItem[]>`     | 当前页签；`TabItem` 含 `key / route / title / closable`              |
+| `activeKey`   | `Ref<string>`        | 激活页签的 key                                                       |
+| `dialogs`     | `Ref<DialogItem[]>`  | `dialog` 模式的弹窗队列；`DialogItem` 含 `key / title / component / props / width` |
+| `refreshTick` | `Ref<number>`        | 刷新计数，作为 `router-view` 的 key 触发页面重挂载                   |
+
+`open` 的两种载荷：
+
+| 载荷                                     | 字段                                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------------- |
+| `TabOpenOptions`（第二个参数，可选）     | `openMode: 'tab' \| 'current' \| 'dialog'`（默认 `'tab'`）、`title`（缺省回退 `meta.title` → `fullPath`） |
+| `DialogPayload`（`openMode: 'dialog'`）  | `title`、`component`、`props?`、`width?`                                |
+
+注意事项：
+
+- 页签只由 `tabService.open()` 创建（内置菜单点击内部也走它）；直接 `router.push` 只跳路由，不会产生页签。
+- 刷新或带路径直达时，runtime 在路由就绪后把当前路由补成页签（标题取 `meta.title` → `fullPath`），避免「内容有页面、页签栏没有」；`meta.layout === false` 的公开路由（如登录页）不补页签。
+- 默认只恢复当前页；开启 `persistTabs: true` 后通过 `sessionStorage` 持久化全部路由页签，刷新后恢复已打开页签与激活项，当前 URL 优先于持久化的激活项。弹窗页签（`openMode: 'dialog'`）不参与持久化；存储损坏或不可用时静默降级。
+- 存储键默认 `mx-ark-tabs`；同一 origin 部署多个应用时，用 `persistKey` 指定独立键（如 `mx-ark-order-tabs`），避免页签互相覆盖。
+- `'current'` 内部使用 `router.replace`，页签 key 不变，适合列表 → 详情等「同一工作区内切换」。
+- `'dialog'` 的目标必须是 `DialogPayload`；误传路由目标会告警并降级为 `'tab'`。
+- 自定义 Layout 必须渲染 `tabs` / `dialogs`，并给 `router-view` 绑定 `refreshTick`，否则页签刷新与弹窗都会失效（见[自定义工作台 Layout](/platform/layout)）。
+- `homeTab` 在模块路由注册后解析，配置的 `route` 必须指向已注册路由；首页页签固定 `closable: false`。
+
 ## 页签规则
 
 | 规则     | 说明                                                                         |
 | -------- | ---------------------------------------------------------------------------- |
-| 自动建签 | 路由导航自动创建页签，key = 路由 `fullPath`（同 fullPath 幂等合并，不会重复） |
+| 建签入口 | 页签由 `tabService.open()` 创建，key = 路由 `fullPath`（同 fullPath 幂等合并）；直接 `router.push` 不会建签 |
 | 标题回退 | `open` 的 `options.title` → 路由 `meta.title` → `fullPath`                    |
 | 首页页签 | `homeTab` 配置的页签 `closable: false` 常驻，不可关闭                         |
 | 关闭激活 | 关闭激活页签后优先激活左侧相邻页签，其次右侧                                  |
@@ -164,7 +208,7 @@ createArkRuntime({
 })
 ```
 
-需要完全自定义菜单 UI 时，可传 `options.layout` 整体替换 Layout，或消费 `runtime.tabService` 的 closeLeft / closeRight / closeOther / refresh 自行实现。
+需要完全自定义菜单 UI 时，可传 `options.layout` 整体替换 Layout，或消费 `runtime.tabService` 的 closeLeft / closeRight / closeOther / refresh 自行实现。三种定制方式（配置注入 / 包装内置 / 整体替换）的完整示例、替换契约与常见坑，见 **[自定义工作台 Layout](/platform/layout)**。
 
 ## 内置 Layout 品牌配置
 

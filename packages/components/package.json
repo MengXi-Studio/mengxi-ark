@@ -25,12 +25,16 @@
 	"publishConfig": {
 		"access": "public"
 	},
+	"sideEffects": ["**/*.css"],
 	"scripts": {
 		"build": "vite build",
 		"typecheck": "vue-tsc --noEmit -p tsconfig.spec.json",
-		"test": "vitest run --passWithNoTests"
+		"test": "vitest run --passWithNoTests",
+		"test:coverage": "vitest run --coverage --passWithNoTests"
 	},
-	"dependencies": {},
+	"dependencies": {
+		"dayjs": "^1.11.11"
+	},
 	"devDependencies": {
 		"@mengxi-ark-internal/build-scripts": "workspace:*",
 		"@vitejs/plugin-vue": "^6.0.11",

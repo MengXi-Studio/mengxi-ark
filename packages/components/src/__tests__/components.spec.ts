@@ -223,4 +223,13 @@ describe('MxDialog / MxDrawer / MxUpload / MxTreeSelect 壳组件', () => {
 		})
 		expect(wrapper.find('.stub-tree-select').exists()).toBe(true)
 	})
+
+	it('MxTreeSelect：default 插槽透传给适配器树选择', () => {
+		const wrapper = mount(MxTreeSelect, {
+			props: { treeData: [{ key: '1', title: '根节点' }] },
+			slots: { default: '<span class="custom-node">自定义节点</span>' },
+			global: globalWithStubAdapter
+		})
+		expect(wrapper.find('.stub-tree-select .custom-node').exists()).toBe(true)
+	})
 })

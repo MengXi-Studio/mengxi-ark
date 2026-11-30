@@ -1,74 +1,10 @@
-# Get Started (Lightweight Mode)
+﻿# Get Started (Lightweight Mode)
 
-The lightweight mode depends on no base at all: install packages → import styles → use components, and any Vue 3 project is up and running in three steps. This page is organized around the complete "from zero to running" path; all examples stay consistent with the `apps/demo-light` project — copy and they run.
+The lightweight mode depends on no base at all: install packages → import styles → write business code, and any Vue 3 project is up and running. Installing packages, choosing a UI library and wiring entry styles are all covered in [Installation](/en/guide/installation); this page starts from your first line of business code. All examples stay consistent with the `apps/demo-light` project — copy and they run.
 
-> It only takes a few minutes: if you only want the utility functions, installing 3 packages is enough; to use the ready-made components (table / search form / Lov), add 2 more packages + ant-design-vue.
+> Prerequisite: finish the [Installation](/en/guide/installation) steps for the foundation trio (pure utilities) or the component packages (including ant-design-vue), and import `@mengxi-ark/theme`, each package's `style.css` and the antd reset in `src/main.ts`.
 
-## Step 1: Installation
-
-**The basic three** (pure functions / theme / hooks, zero UI dependencies):
-
-```bash
-pnpm add @mengxi-ark/utils @mengxi-ark/theme @mengxi-ark/hooks
-```
-
-**To use the ready-made components**, additionally install the component packages and the default UI library (the default adapter is Ant Design Vue):
-
-```bash
-pnpm add @mengxi-ark/components @mengxi-ark/biz-components ant-design-vue
-```
-
-| Package                      | Description                                                         | When to Install                   |
-| ---------------------------- | ------------------------------------------------------------------- | --------------------------------- |
-| `@mengxi-ark/utils`          | Pure utility functions (date / money / tree / validation / browser) | Required                          |
-| `@mengxi-ark/theme`          | Design Tokens (`--mx-*` CSS Variables)                              | Required                          |
-| `@mengxi-ark/hooks`          | useRequest / useTable / useForm, etc.                               | Required                          |
-| `@mengxi-ark/components`     | General components such as SearchForm / EnhanceTable                | Install when using components     |
-| `@mengxi-ark/biz-components` | Dual-mode business components such as Lov / DocumentTable           | Install when using biz components |
-| `ant-design-vue`             | Default UI library (peer; control styles injected via CSS-in-JS)    | Install when using components (v4) |
-
-## Step 2: Import Styles (One Rule to Remember)
-
-**Import `@mengxi-ark/theme` by package name, the other four packages via `style.css`, and finish with the antd reset**:
-
-| Source                                                     | How to Import                            | Description                                                                        |
-| ---------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| `@mengxi-ark/theme`                                        | `import '@mengxi-ark/theme'`             | exports already points `.` to `./dist/index.css`                                   |
-| `components` / `biz-components` / `runtime` / `dsl-render` | `import '<package>/style.css'`          | Layout styles ship as a standalone css artifact, **not auto-injected**             |
-| `ant-design-vue`                                           | `import 'ant-design-vue/dist/reset.css'` | UI library control styles are injected via CSS-in-JS; the reset sets the baseline  |
-
-Complete `src/main.ts` template (consistent with demo-light; just delete the lines of the packages you don't use):
-
-```ts
-import { createApp } from 'vue'
-import { MX_I18N_KEY, createI18n, vPermission } from '@mengxi-ark/hooks'
-import '@mengxi-ark/theme'
-// 组件布局样式随包独立 css 产物（Vite lib mode 抽离，不自动注入），需按用到的包显式引入
-import '@mengxi-ark/components/style.css'
-import '@mengxi-ark/biz-components/style.css'
-import '@mengxi-ark/dsl-render/style.css' // 仅使用 DSL 配置渲染时需要
-// 默认适配器为 Ant Design Vue：引入 antd reset 基线样式（UI 库控件样式经 CSS-in-JS 注入）
-import 'ant-design-vue/dist/reset.css'
-import App from './App.vue'
-
-// i18n 实例经 provide 下发，组件内 useI18n() inject 复用（不需要 i18n 可整段删除）
-const i18n = createI18n({
-	locale: 'zh-CN',
-	fallbackLocale: 'zh-CN',
-	messages: {
-		'zh-CN': { demo: { greeting: '你好，{name}！' } },
-		'en-US': { demo: { greeting: 'Hello, {name}!' } }
-	}
-})
-
-const app = createApp(App)
-
-app.provide(MX_I18N_KEY, i18n)
-app.directive('permission', vPermission)
-app.mount('#app')
-```
-
-## Step 3: utils & hooks (Inside Components)
+## Step 1: utils & hooks (Inside Components)
 
 ```vue
 <script setup lang="ts">
@@ -98,7 +34,7 @@ const { data, loading, error, retry } = useRequest(fetchUser)
 
 The signature conventions of the full hooks family (useTable / useForm / useAuth / useSession / useI18n) are documented in [Hooks API](/en/api/hooks).
 
-## Step 4: Use Components (Optional)
+## Step 2: Use Components (Optional)
 
 props-driven first, slots as the fallback. SearchForm + EnhanceTable render a complete search area and table with only the minimal props passed:
 
@@ -143,7 +79,7 @@ function handleSearch(values: Record<string, unknown>): void {
 </template>
 ```
 
-Business components (Lov / DocumentTable) in standalone mode issue requests themselves once you pass props such as `lovApi` / `lovOptions` / `permissions` — no base needed at all. For the complete progressive walkthrough (slot customization → Lov standalone mode → DocumentTable row editing → base-linked mode), see [Component Walkthrough](/en/guide/components-guide); for each component's full props / events / slots, see the [API docs](/en/api/searchform).
+Business components (Lov / DocumentTable) in standalone mode issue requests themselves once you pass props such as `lovApi` / `lovOptions` / `permissions` — no base needed at all. For the complete progressive walkthrough (slot customization → Lov standalone mode → DocumentTable row editing → base-linked mode), see [Component Walkthrough](/en/guide/components-guide); for each component's full props / events / slots, see the [API docs](/en/api/advanced/searchform).
 
 ## Dark Mode
 

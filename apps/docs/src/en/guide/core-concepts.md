@@ -102,6 +102,13 @@ The same business code must run on both Ant Design Vue and Element Plus, so the 
 - The business or the base can switch the UI library wholesale with `app.provide(UI_ADAPTER_KEY, adapter)`;
 - When a new component needs a new atomic capability, extend the `UiAdapter` interface first, then land it in **both** the antdv and element-plus implementations — changing only one counts as unfinished.
 
+```ts
+// main.ts: switch the whole app to Element Plus (Ant Design Vue is the default and needs no injection)
+import { UI_ADAPTER_KEY, createElementPlusAdapter } from '@mengxi-ark/components'
+
+app.provide(UI_ADAPTER_KEY, createElementPlusAdapter())
+```
+
 Direct benefit for business code: unified types such as `MxColumn` / `MxPaginationState` / `MxRowSelection` are identical under both UI libraries — switching UI libraries never changes component usage.
 
 ## Common hooks Conventions

@@ -26,7 +26,29 @@ jobs:
             ${{ runner.os }}-turbo-
       - run: pnpm deps:check
       - run: pnpm peer:check
+      # theme token 契约：使用侧 token 必须已定义、语义层必须有暗色覆盖
+      - run: pnpm tokens:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      # 单测 + 覆盖率阈值（各包 vitest.config.ts 中按基线设置）
+      - run: pnpm test:coverage
       - run: pnpm build
+      # 文档站构建：VitePress 死链检查
+      - run: pnpm --filter docs build
+      # 模板冒烟：用本地 dist 别名构建 light / platform 两套模板，防止模板与框架 API 漂移
+      - run: pnpm templates:check
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # demo 直接 import 包产物，E2E 前需先构建
+      - run: pnpm build
+      - run: pnpm test:e2e

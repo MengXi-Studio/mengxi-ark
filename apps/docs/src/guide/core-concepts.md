@@ -93,6 +93,13 @@ biz-components 的每个组件（Lov、DocumentTable）都遵循同一套双模�
 - 业务或基座可 `app.provide(UI_ADAPTER_KEY, adapter)` 整体切换 UI 库；
 - 新增组件涉及新原子能力时，先扩 `UiAdapter` 接口，再在 antdv / element-plus **两套实现中同步落地**，只改一套视为未完成。
 
+```ts
+// main.ts：整体切换到 Element Plus（默认无需注入，即 Ant Design Vue）
+import { UI_ADAPTER_KEY, createElementPlusAdapter } from '@mengxi-ark/components'
+
+app.provide(UI_ADAPTER_KEY, createElementPlusAdapter())
+```
+
 对业务的直接收益：`MxColumn` / `MxPaginationState` / `MxRowSelection` 等统一类型在两套 UI 库下完全一致，切换 UI 库不改组件用法。
 
 ## hooks 通用约定

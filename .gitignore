@@ -5,6 +5,7 @@ node_modules/
 dist/
 coverage/
 .turbo/
+.template-smoke/
 
 # playwright E2E 产物
 test-results/

@@ -79,11 +79,12 @@ Follow the four progressive stages "Beginner → Core → Advanced → Mastery";
 
 | Stage        | Pages                                                                                                | What You Can Do After                                                                                                                  |
 | ------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| **Beginner** | [Introduction](/en/guide/introduction) · [Get Started (Lightweight Mode)](/en/guide/getting-started) | Install the three foundation packages in any Vue 3 project and run utils / theme / hooks end to end                                    |
+| **Beginner** | [Introduction](/en/guide/introduction) · [Installation](/en/guide/installation) · [Get Started (Lightweight Mode)](/en/guide/getting-started) | Install the three foundation packages in any Vue 3 project and run utils / theme / hooks end to end                                    |
 | **Core**     | [Core Concepts](/en/guide/core-concepts) · [Component Walkthrough](/en/guide/components-guide)       | Understand the layering and the dual-mode contract; run SearchForm / EnhanceTable / Lov / DocumentTable through five progressive steps |
 | **Advanced** | [Mid-Platform](/en/platform/) · [DSL Config Rendering](/en/dsl/)                                     | Assemble the Tab workbench and business modules; accelerate standard CRUD pages with Schemas                                           |
 | **Mastery**  | [Migration Guide](/en/guide/migration) · [API Reference](/en/api/utils)                              | Migrate existing antdv / Element Plus projects smoothly; verify the exported APIs one by one                                           |
 
 ## Next Steps
 
+- [Installation](/en/guide/installation): check the requirements, choose the scaffold or on-demand packages, and wire entry styles;
 - [Get Started](/en/guide/getting-started): the three foundation packages work out of the box in any Vue 3 project.

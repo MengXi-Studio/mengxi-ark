@@ -1,5 +1,7 @@
 <template>
-	<component :is="adapter.TreeSelect" v-bind="props" @update:model-value="handleUpdate" />
+	<component :is="adapter.TreeSelect" v-bind="props" @update:model-value="handleUpdate">
+		<template v-if="$slots.default" #default><slot /></template>
+	</component>
 </template>
 
 <script setup lang="ts">

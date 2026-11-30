@@ -4,6 +4,7 @@
  */
 import { HomeOutlined, SettingOutlined } from '@ant-design/icons-vue'
 import type { ModuleDefinition } from '@mengxi-ark/runtime'
+// @ark-feature:imports
 
 export const systemModule: ModuleDefinition = {
 	id: 'system',
@@ -19,7 +20,8 @@ export const systemModule: ModuleDefinition = {
 			name: 'system-users',
 			component: () => import('../views/UserManagePage.vue'),
 			meta: { title: '用户管理' }
-		}
+		},
+		// @ark-feature:routes
 	],
 	menus: [
 		// 菜单项：key / title 必填，叶子菜单带 path 供点击跳转（页签打开），icon 可选
@@ -34,7 +36,8 @@ export const systemModule: ModuleDefinition = {
 			title: '系统管理',
 			icon: SettingOutlined,
 			children: [{ key: 'system-users', title: '用户管理', path: '/system/users' }]
-		}
+		},
+		// @ark-feature:menus
 	],
 	permissions: ['system:user:view']
 }

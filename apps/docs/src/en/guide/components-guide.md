@@ -1,4 +1,4 @@
-# Component Walkthrough: Five Progressive Steps
+﻿# Component Walkthrough: Five Progressive Steps
 
 This chapter walks you from the simplest props usage all the way to base linking through five increasingly layered steps. All examples are distilled from the runnable `apps/demo-light` / `apps/demo-platform` projects —
 copy and run; example styles only reference `--mx-*` tokens. Prerequisites: [Core Concepts](/en/guide/core-concepts).
@@ -350,6 +350,6 @@ For verification under a real base, see the "fallback switching demo" page in `a
 
 ## Related References
 
-- [SearchForm API](/en/api/searchform) · [EnhanceTable API](/en/api/enhancetable) (Steps 1 / 2)
-- [Lov API](/en/api/lov) (Steps 3 / 5) · [DocumentTable API](/en/api/documenttable) (Step 4)
-- Pairing with hooks: [useTable](/en/api/hooks) upgrades Step 1's static data into a real paginated query — see [SearchForm Example 2](/en/api/searchform).
+- [SearchForm API](/en/api/advanced/searchform) · [EnhanceTable API](/en/api/advanced/enhancetable) (Steps 1 / 2)
+- [Lov API](/en/api/advanced/lov) (Steps 3 / 5) · [DocumentTable API](/en/api/advanced/documenttable) (Step 4)
+- Pairing with hooks: [useTable](/en/api/hooks) upgrades Step 1's static data into a real paginated query — see [SearchForm Example 2](/en/api/advanced/searchform).

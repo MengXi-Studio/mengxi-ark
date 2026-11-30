@@ -13,7 +13,7 @@ function trackPageErrors(page: Page): string[] {
 test.describe('demo-platform 中台基座冒烟', () => {
 	test('工作台加载 → 用户管理 Lov 基座值集 → DSL 渲染演示页，无控制台报错', async ({ page }) => {
 		const errors = trackPageErrors(page)
-		await page.goto('http://localhost:5174/')
+		await page.goto('http://localhost:5182/')
 		await page.waitForURL(/#\//)
 
 		// 1. 工作台 Layout（侧栏菜单 + 模块注册的首个页面）
@@ -34,6 +34,8 @@ test.describe('demo-platform 中台基座冒烟', () => {
 		await page.getByText('业务管理', { exact: true }).click()
 		await page.getByText('DSL 渲染演示', { exact: true }).first().click()
 		await expect(page.locator('.dsl-card')).toHaveCount(3)
+		// Lov 为 dsl-render 惰性异步实体：等其渲染出第二个 select（lov + countRange）再点第一个（Lov 触发器）
+		await expect(page.locator('.dsl-card').first().locator('.ant-select')).toHaveCount(2)
 		await page.locator('.dsl-card').first().locator('.ant-select').first().click()
 		await expect(page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option', { hasText: '启用' })).toBeVisible()
 

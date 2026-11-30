@@ -5,10 +5,13 @@ alwaysApply: true
 
 # MengXi Ark 轻量模式规则（本工程无 runtime 基座）
 
+> 本模板是最小可运行骨架 + 接入点示例，不代表框架能力全集。能力发现先看 `README.md` 的「能力地图」，完整示例见仓库 `apps/demo-light`，API 见文档站。
+
 ## 可用包与边界
 
 - 可直接 import：`@mengxi-ark/utils`（纯函数）、`@mengxi-ark/theme`（仅样式）、`@mengxi-ark/hooks`、`@mengxi-ark/components`、`@mengxi-ark/biz-components`。
 - 本模板**不含** `@mengxi-ark/runtime` / `dsl-render`；不要生成 import runtime 的代码。
+- 登录 / token 刷新用 `@mengxi-ark/hooks` 的 `useSession`（模板未内置登录页，需业务补登录页与路由守卫）。
 - 样式只允许引用 `var(--mx-*)` token，禁止硬编码色值 / 间距字面量。
 
 ## 主题覆盖

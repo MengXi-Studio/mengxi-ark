@@ -5,6 +5,8 @@ alwaysApply: true
 
 # MengXi Ark 中台基座规则（本工程含 runtime 基座）
 
+> 本模板是最小可运行骨架 + 接入点示例，不代表框架能力全集。能力发现先看 `README.md` 的「能力地图」，完整示例见仓库 `apps/demo-platform`，API 见文档站。
+
 ## 包边界
 
 - 基座能力：`@mengxi-ark/runtime`（createArkRuntime / registerModule / 五大 service）。
@@ -30,8 +32,10 @@ alwaysApply: true
 
 - 品牌：`logo`（图片地址或图标组件，不传降级 appName 首字方块）、`headerActions`（header 右侧操作区组件）、
   `user`（整体替换用户区组件）/ `userMenu`（声明式下拉菜单，二选一，user 优先）、`collapsible`（默认 true）。
-- 页签：路由导航自动建签（key = fullPath 去重）；标题回退 `options.title → meta.title → fullPath`；
+- 页签：**只由 `tabService.open()` 建签**（key = fullPath 去重），运行期直接 `router.push` 不建签；
+  刷新 / 带路径直达时 runtime 会把当前路由补成页签。标题回退 `options.title → meta.title → fullPath`；
   `homeTab` 首页页签不可关闭；`openMode`：`tab`（默认新页签）/ `current`（原地更新）/ `dialog`（业务组件弹窗）。
+- 页签持久化：`persistTabs: true` 用 sessionStorage 恢复已打开页签，`persistKey` 隔离同 origin 多应用（默认 `mx-ark-tabs`）；弹窗页签不持久化。
 - 页签右键菜单 `tabContextMenu`：内置 刷新 / 关闭左侧 / 右侧 / 其他（自动禁用）；
   `items` 追加自定义项，`onClick(itemKey, tabKey)`；`builtin: false` 只留自定义项。
 - 命令式：`runtime.tabService` 提供 open / close / activate / refresh / closeLeft / closeRight / closeOther。
@@ -40,6 +44,7 @@ alwaysApply: true
 
 - 扩展走钩子：`onAppInit` / `onBeforeRouteChange` / `onSessionExpired`（可注册多个，按序执行）。
 - 会话过期登出决策在 `onSessionExpired` 中由业务实现，hook / 组件自身不跳转路由。
+- 模板**未接线**登录 / token：需业务补登录页与路由守卫，用 `useSession` 存 token，并调用 `runtime.sessionService.startTokenRefresh()` 调度续期；`onSessionExpired` 中清 token 并跳登录。
 
 ## 破坏性变更
 

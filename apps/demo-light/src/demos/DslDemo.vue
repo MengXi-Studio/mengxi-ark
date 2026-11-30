@@ -17,7 +17,7 @@ const tableSource = createMockUserTableSource()
 
 const STATUS_MAPPING: StatusTagMapping = {
 	'1': { label: '启用', tone: 'success' },
-	'0': { label: '停用', tone: 'danger' }
+	'0': { label: '停用', tone: 'error' }
 }
 
 // —— Schema 结构校验（开发期建议接入处先校验） ——

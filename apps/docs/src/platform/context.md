@@ -22,7 +22,73 @@ runtime 经 `provide(MX_RUNTIME_CONTEXT_KEY, reactive(context))` 下发全局上
 2. **基座接口联动**：缓存未命中 → 复用 `context.lovListApi`（防抖搜索 + 分页）；
 3. **独立模式降级**：上下文缺失字段 → 回退同名 props（`lovApi` / `lovOptions` / `lovCache`）；全部缺失 → 空数据源空态，**不抛致命异常**。
 
-组件内 `useRuntimeContext()` 探测失败返回 `undefined`，业务可据此判断当前形态。
+## 传入与读取
+
+上下文只需传业务真实会用到的字段，缺失字段不算错误：
+
+```ts
+// main.ts
+const runtime = createArkRuntime({
+	router,
+	context: {
+		appName: '订单中台',
+		user: { id: 1, name: '张三' },
+		tenant: { id: 't-001', name: '华东区' },
+		permissions: ['order:view'],
+		lovCache: { ORDER_STATUS: [{ label: '待支付', value: '0' }] },
+		lovListApi: params => request.get('/api/lov/list', { params })
+	}
+})
+```
+
+业务代码通过 `useRuntimeContext()` 读取（无需安装 runtime 也能安全调用）：
+
+```vue
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRuntimeContext } from '@mengxi-ark/biz-components'
+
+const ctx = useRuntimeContext() // 独立模式（未装 runtime / 子树覆盖）时为 null
+const tenantName = computed(() => ctx?.tenant?.name ?? '未登录')
+</script>
+```
+
+`useRuntimeContext()` 探测失败返回 **`null`**（不是 `undefined`），业务可据此判断当前形态，不需要 try/catch。
+
+## 局部覆盖与降级切换
+
+需要验证「上下文丢失」或让某个子树强制走独立模式时，在子树根部重新 provide 空对象即可：
+
+```vue
+<!-- src/components/ContextSandbox.vue：包住需要隔离的子树 -->
+<script setup lang="ts">
+import { provide } from 'vue'
+import { MX_RUNTIME_CONTEXT_KEY } from '@mengxi-ark/biz-components'
+
+provide(MX_RUNTIME_CONTEXT_KEY, {})
+</script>
+
+<template>
+	<slot />
+</template>
+```
+
+```vue
+<!-- 页面中按开关切换，子树内组件全部降级独立模式 -->
+<template>
+	<a-switch v-model:checked="isolated" checked-children="模拟上下文丢失" />
+	<ContextSandbox v-if="isolated">
+		<Lov lov-code="ORDER_STATUS" />
+	</ContextSandbox>
+	<Lov v-else lov-code="ORDER_STATUS" />
+</template>
+```
+
+注意事项：
+
+- 隔离用 `v-if` 切换子树，**不要**在运行时把同一个 provide 值改成 `{}` 再期望组件重新解析字段——provide 本身不响应式，重新挂载最可靠。
+- 覆盖值是 `{}` 时，Lov 会先找 props 兜底；props 也没有才进入独立空态，不会抛异常。
+- 需要运行时更新上下文（如登录后补用户信息），直接改 `runtime.context` 上的字段即可（对象已 `reactive` 化）；权限码请通过模块 `permissions` 合并，不要整体替换 `permissions` 数组，以免丢失其他模块声明的权限。
 
 ## 降级切换验证
 

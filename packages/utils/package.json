@@ -24,10 +24,12 @@
 	"publishConfig": {
 		"access": "public"
 	},
+	"sideEffects": false,
 	"scripts": {
 		"build": "vite build",
 		"typecheck": "tsc --noEmit",
-		"test": "vitest run --passWithNoTests"
+		"test": "vitest run --passWithNoTests",
+		"test:coverage": "vitest run --coverage --passWithNoTests"
 	},
 	"devDependencies": {
 		"@mengxi-ark-internal/build-scripts": "workspace:*",

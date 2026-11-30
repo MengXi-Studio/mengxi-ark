@@ -70,3 +70,9 @@
 .mx-lov__search :first-child {
 	flex: 1;
 }
+
+// 单选选中行高亮：行类名由 Lov 经 row-class-name 下发，
+// 表格行由子组件渲染（无 scoped 标识），故从弹窗容器 :deep 穿透
+.mx-lov__dialog :deep(.mx-lov__row--selected > td) {
+	background-color: var(--mx-color-primary-bg);
+}

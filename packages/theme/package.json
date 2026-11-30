@@ -14,8 +14,10 @@
 	"exports": {
 		".": "./dist/index.css"
 	},
+	"style": "./dist/index.css",
 	"scripts": {
-		"build": "sass src/index.scss dist/index.css --style compressed --no-source-map"
+		"build": "sass src/index.scss dist/index.css --style compressed --no-source-map",
+		"check:tokens": "node scripts/check-tokens.mjs"
 	},
 	"devDependencies": {
 		"sass": "^1.108.2"

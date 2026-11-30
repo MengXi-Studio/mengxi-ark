@@ -8,13 +8,55 @@
  * - 'dialog'：目标须为 DialogPayload（业务组件直传，非路由挂载），
  *   误传路由目标时告警并降级为 'tab'。
  */
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import type { RouteLocationRaw, Router } from 'vue-router'
 import type { DialogItem, DialogPayload, TabItem, TabOpenOptions, TabService } from '../../types'
 
 export interface CreateTabServiceOptions {
 	/** 首页页签（closable false，不可关闭） */
 	homeTab?: { route: RouteLocationRaw; title: string }
+	/**
+	 * 是否在路由首次就绪后把当前路由补成页签（默认 false）。
+	 * 启用后可恢复「刷新 / 带路径直达」时的当前页签；runtime 内部默认启用。
+	 */
+	syncCurrentRoute?: boolean
+	/**
+	 * 是否用 sessionStorage 持久化已打开页签（默认 false）。
+	 * 开启后刷新会恢复全部路由页签（弹窗页签不参与）；runtime 对应 options.persistTabs。
+	 */
+	persistTabs?: boolean
+	/** 持久化存储键（默认 `mx-ark-tabs`；同一 origin 多应用时用于隔离） */
+	persistKey?: string
+}
+
+/** 默认 sessionStorage 存储键 */
+const DEFAULT_TAB_STORAGE_KEY = 'mx-ark-tabs'
+
+interface PersistedTabState {
+	tabs: TabItem[]
+	activeKey: string
+}
+
+/** 读取并校验持久化页签；损坏 / 不可用时返回 null，不阻断启动 */
+function readPersistedState(storageKey: string): PersistedTabState | null {
+	if (typeof window === 'undefined') return null
+	try {
+		const raw = window.sessionStorage.getItem(storageKey)
+		if (!raw) return null
+		const parsed = JSON.parse(raw) as { tabs?: unknown; activeKey?: unknown }
+		if (!Array.isArray(parsed.tabs)) return null
+		const tabs = parsed.tabs.flatMap((item): TabItem[] => {
+			if (typeof item !== 'object' || item === null) return []
+			const record = item as Record<string, unknown>
+			if (typeof record.key !== 'string' || !record.key || typeof record.title !== 'string') return []
+			return [{ key: record.key, route: record.key, title: record.title, closable: record.closable !== false }]
+		})
+		if (!tabs.length) return null
+		const activeKey = typeof parsed.activeKey === 'string' && tabs.some(tab => tab.key === parsed.activeKey) ? parsed.activeKey : tabs[0].key
+		return { tabs, activeKey }
+	} catch {
+		return null
+	}
 }
 
 /** 路由目标的页签标题回退链：options.title → meta.title → route name → fullPath */
@@ -40,11 +82,66 @@ export function createTabService(router: Router, options: CreateTabServiceOption
 	const dialogs = ref<DialogItem[]>([])
 	const refreshTick = ref(0)
 	let dialogSeq = 0
+	const storageKey = options.persistKey?.trim() || DEFAULT_TAB_STORAGE_KEY
+
+	// 先恢复持久化页签，再由 homeTab 校准首页签（标题 / 不可关闭以配置为准）
+	if (options.persistTabs) {
+		const persisted = readPersistedState(storageKey)
+		if (persisted) {
+			tabs.value = persisted.tabs
+			activeKey.value = persisted.activeKey
+		}
+	}
 
 	if (options.homeTab) {
 		const key = router.resolve(options.homeTab.route).fullPath
-		tabs.value.push({ key, route: options.homeTab.route, title: options.homeTab.title, closable: false })
-		activeKey.value = key
+		const homeTab: TabItem = { key, route: options.homeTab.route, title: options.homeTab.title, closable: false }
+		const index = tabs.value.findIndex(tab => tab.key === key)
+		if (index >= 0) {
+			tabs.value.splice(index, 1, homeTab)
+		} else {
+			tabs.value.unshift(homeTab)
+		}
+		if (!activeKey.value) activeKey.value = key
+	}
+
+	if (options.persistTabs && typeof window !== 'undefined') {
+		watch(
+			[tabs, activeKey],
+			() => {
+				try {
+					window.sessionStorage.setItem(
+						storageKey,
+						JSON.stringify({
+							tabs: tabs.value.map(tab => ({ key: tab.key, title: tab.title, closable: tab.closable })),
+							activeKey: activeKey.value
+						})
+					)
+				} catch {
+					// 隐私模式 / 配额不足时静默降级为不持久化
+				}
+			},
+			{ deep: true }
+		)
+	}
+
+	if (options.syncCurrentRoute) {
+		// 刷新 / 深链启动：路由就绪后把当前地址补成页签并激活，避免「内容有页面、页签栏没有」
+		void router
+			.isReady()
+			.then(() => {
+				const current = router.currentRoute.value
+				// 公开路由（meta.layout === false，如登录页）不套工作台，也不补页签
+				if (current.meta.layout === false) return
+				const key = current.fullPath
+				if (!key) return
+				if (!tabs.value.some(tab => tab.key === key)) {
+					tabs.value.push({ key, route: key, title: resolveTitle(key, current.meta), closable: true })
+				}
+				activeKey.value = key
+			})
+			// 首次导航被守卫阻断时 isReady 会 reject；此时不补签即可，避免未处理拒绝
+			.catch(() => undefined)
 	}
 
 	function upsertTab(key: string, route: RouteLocationRaw, title: string): void {

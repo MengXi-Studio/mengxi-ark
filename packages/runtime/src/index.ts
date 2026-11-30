@@ -9,7 +9,7 @@
  * - 内置工作台 Layout 可经 options.layout 替换，UI 依赖（ant-design-vue）收敛于 layout/。
  */
 import type { App } from 'vue'
-import ArkWorkbenchLayout from './layout'
+import { ArkWorkbenchLayout } from './layout'
 import { ARK_LAYOUT_COMPONENT_NAME, ARK_LAYOUT_OPTIONS_KEY, ARK_RUNTIME_KEY } from './key'
 import { createContextService } from './services/contextService'
 import { createMenuService } from './services/menuService'
@@ -128,7 +128,12 @@ export function createArkRuntime(options: ArkRuntimeOptions): ArkRuntime {
 
 	for (const module of modules) registerModule(module)
 	// 首页页签经 router.resolve 解析 fullPath，须在模块路由注册之后创建（避免路由未匹配告警）
-	const tabService = createTabService(router, { homeTab: options.homeTab })
+	const tabService = createTabService(router, {
+		homeTab: options.homeTab,
+		syncCurrentRoute: true,
+		persistTabs: options.persistTabs === true,
+		persistKey: options.persistKey
+	})
 	if (options.onSessionExpired) sessionService.onExpired(options.onSessionExpired)
 
 	const runtime: ArkRuntime = {

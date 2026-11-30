@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { copyTemplate, getCliVersion, PLACEHOLDER_ARK_VERSION, PLACEHOLDER_PROJECT_NAME, renderPlaceholders } from '../scaffold'
+import { copyTemplate, getCliVersion, pinArkDependencies, PLACEHOLDER_ARK_VERSION, PLACEHOLDER_PROJECT_NAME, renderPlaceholders } from '../scaffold'
 
 /** 临时目录（用后清理） */
 const tempDirs: string[] = []
@@ -76,5 +76,50 @@ describe('copyTemplate', () => {
 describe('getCliVersion', () => {
 	it('返回 SemVer 版本号（与 cli package.json 绑定）', () => {
 		expect(getCliVersion()).toMatch(/^\d+\.\d+\.\d+/)
+	})
+})
+
+describe('pinArkDependencies', () => {
+	const versions = {
+		'@mengxi-ark/utils': '1.0.0-beta.3',
+		'@mengxi-ark/runtime': '1.0.0-beta.4',
+		'@mengxi-ark/components': '1.0.0-beta.5'
+	}
+
+	it('逐包覆写 @mengxi-ark/*，保留其他依赖', () => {
+		const dir = makeTempDir()
+		writeFileSync(
+			join(dir, 'package.json'),
+			JSON.stringify(
+				{
+					dependencies: { '@mengxi-ark/utils': '__ARK_VERSION__', '@mengxi-ark/runtime': '1.0.0-beta.1', vue: '^3.5.0' },
+					devDependencies: { '@mengxi-ark/components': '__ARK_VERSION__' }
+				},
+				null,
+				'\t'
+			)
+		)
+
+		pinArkDependencies(dir, versions)
+
+		const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
+			dependencies: Record<string, string>
+			devDependencies: Record<string, string>
+		}
+		expect(pkg.dependencies['@mengxi-ark/utils']).toBe('1.0.0-beta.3')
+		expect(pkg.dependencies['@mengxi-ark/runtime']).toBe('1.0.0-beta.4')
+		expect(pkg.devDependencies['@mengxi-ark/components']).toBe('1.0.0-beta.5')
+		expect(pkg.dependencies.vue).toBe('^3.5.0')
+	})
+
+	it('依赖缺少版本映射时报错', () => {
+		const dir = makeTempDir()
+		writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { '@mengxi-ark/theme': '__ARK_VERSION__' } }))
+
+		expect(() => pinArkDependencies(dir, versions)).toThrow('缺少 @mengxi-ark/theme 的版本映射')
+	})
+
+	it('目标工程缺少 package.json 时报错', () => {
+		expect(() => pinArkDependencies(makeTempDir(), versions)).toThrow('缺少 package.json')
 	})
 })

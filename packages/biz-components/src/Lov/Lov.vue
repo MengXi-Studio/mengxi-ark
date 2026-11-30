@@ -29,34 +29,38 @@
 		</div>
 
 		<MxDialog v-model:open="dialogOpen" :title="popupTitle" :width="720" @ok="handleConfirm" @cancel="dialogOpen = false">
-			<div class="mx-lov__search">
-				<component :is="adapter.Input" v-model="keyword" :size="size" placeholder="输入关键字搜索" allow-clear />
-				<component :is="adapter.Button" type="primary" :size="size" @click="searchNow">搜索</component>
+			<div class="mx-lov__dialog">
+				<div class="mx-lov__search">
+					<component :is="adapter.Input" v-model="keyword" :size="size" placeholder="输入关键字搜索" allow-clear />
+					<component :is="adapter.Button" type="primary" :size="size" @click="searchNow">搜索</component>
+				</div>
+				<component
+					:is="adapter.DataTable"
+					ref="tableRef"
+					:columns="dialogColumns"
+					:data-source="dialogRows"
+					:row-key="fieldNames.value"
+					:loading="dialogLoading"
+					:size="size"
+					:pagination="dialogPagination"
+					:row-selection="dialogRowSelection"
+					:row-class-name="dialogRowClassName"
+					@page-change="handlePageChange"
+					@row-click="handleDialogRowClick">
+					<template v-if="$slots.bodyCell" #bodyCell="binding">
+						<slot name="bodyCell" v-bind="binding" />
+					</template>
+					<template #empty>
+						<EmptyState description="暂无数据" />
+					</template>
+				</component>
 			</div>
-			<component
-				:is="adapter.DataTable"
-				:columns="dialogColumns"
-				:data-source="dialogRows"
-				:row-key="fieldNames.value"
-				:loading="dialogLoading"
-				:size="size"
-				:pagination="dialogPagination"
-				:row-selection="dialogRowSelection"
-				@page-change="handlePageChange"
-				@row-click="handleDialogRowClick">
-				<template v-if="$slots.bodyCell" #bodyCell="binding">
-					<slot name="bodyCell" v-bind="binding" />
-				</template>
-				<template #empty>
-					<EmptyState description="暂无数据" />
-				</template>
-			</component>
 		</MxDialog>
 	</div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { EmptyState, MxDialog, useUiAdapter } from '@mengxi-ark/components'
 import type { MxColumn, MxPaginationState, MxRowSelection } from '@mengxi-ark/components'
 import { useRequest } from '@mengxi-ark/hooks'
@@ -222,6 +226,43 @@ const dialogRowSelection = computed<MxRowSelection | false>(() => {
 	}
 })
 
+/**
+ * 弹窗行类名：单选命中当前值（含打开弹窗时的回填值、点击行后的即时选择）行高亮。
+ * 多选走勾选框表达选中态，不再叠加行高亮。
+ */
+function dialogRowClassName(record: LovRow): string {
+	if (props.multiple) return ''
+	if (pendingSingle.value === null || pendingSingle.value === undefined) return ''
+	return String(record[fieldNames.value.value]) === String(pendingSingle.value) ? 'mx-lov__row--selected' : ''
+}
+
+/** 弹窗表格实例（滚动定位选中行用；行由适配器表格渲染，只能经根元素查询） */
+const tableRef = ref<{ $el?: Element } | null>(null)
+
+/** 每次打开弹窗只做一次定位，避免关键词重查时反复滚动 */
+let scrolledForOpen = false
+
+/** 当前选中行元素（数据异步返回，须在渲染完成后再查） */
+function findSelectedRow(): Element | null {
+	const root = tableRef.value?.$el
+	return root && typeof root.querySelector === 'function' ? root.querySelector('.mx-lov__row--selected') : null
+}
+
+/** 打开弹窗后把选中行滚动到可视区（居中；选中行不在当前页时跳过） */
+async function scrollToSelectedRow(): Promise<void> {
+	if (!dialogOpen.value || dialogLoading.value || props.multiple || scrolledForOpen) return
+	await nextTick()
+	const row = findSelectedRow()
+	if (!row || typeof row.scrollIntoView !== 'function') return
+	row.scrollIntoView({ block: 'center' })
+	scrolledForOpen = true
+}
+
+// 数据请求结束（loading 落回 false）且弹窗已打开时尝试定位选中行
+watch([dialogOpen, dialogLoading], () => {
+	void scrollToSelectedRow()
+})
+
 // 弹窗数据回填 → 归一化选项写入缓存（供触发器回显与 change 事件载荷使用）
 watch(dialogRows, rows => {
 	for (const row of rows) {
@@ -260,6 +301,7 @@ onBeforeUnmount(() => {
 function openDialog(): void {
 	if (cascadeDisabled.value || props.readonly) return
 	dialogOpen.value = true
+	scrolledForOpen = false
 	if (props.multiple) {
 		pendingKeys.value = Array.isArray(props.modelValue) ? [...props.modelValue] : []
 	} else {

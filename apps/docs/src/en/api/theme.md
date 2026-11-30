@@ -24,47 +24,29 @@ import '@mengxi-ark/theme'
 
 ## Token Categories
 
-| Category       | Source File              | Contents                                                                                                                                                                                                      |
-| -------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Color palette  | `tokens/color.scss`      | Brand color ramp `--mx-color-primary-1..10` (seed `#1677ff`), gray scale `--mx-gray-1..14`, functional color base values                                                                                      |
-| Semantic layer | `semantic.scss`          | Functional colors `--mx-color-success / warning / danger / info`, brand derivatives `--mx-color-primary-hover / active`, text `--mx-color-text-*`, background `--mx-color-bg-*`, border `--mx-color-border-*` |
-| Spacing        | `tokens/spacing.scss`    | `--mx-spacing-xs(4px) / sm(8px) / md(12px) / lg(16px) / xl(24px)`                                                                                                                                             |
-| Radius         | `tokens/radius.scss`     | `--mx-radius-sm(4px) / base(6px) / lg(8px) / round(9999px)`                                                                                                                                                   |
-| Shadow         | `tokens/shadow.scss`     | `--mx-shadow-sm / base / lg` (automatically deepened in dark mode)                                                                                                                                            |
-| Typography     | `tokens/typography.scss` | Font sizes `--mx-font-size-xs..xl`, line heights `--mx-line-height-*`, font weights `--mx-font-weight-*`, font families `--mx-font-family-base / code`                                                        |
-| Z-index        | `tokens/z-index.scss`    | `--mx-z-base / sticky / dropdown / drawer / modal / message` (baselines 0/100/1000/1200/2000/3000)                                                                                                            |
-| Base styles    | `base.scss`              | reset, typography, the `.mx-empty` empty state, the `.mx-loading` loading pattern                                                                                                                             |
+| Category                     | Page                                             | Summary                                                                                                          |
+| ---------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Color palette & semantics    | [Color Palette & Semantic Colors](/en/api/theme/color) | Brand ramp `--mx-color-primary-1..10`, gray scale `--mx-gray-1..14`, plus text / background / border / functional semantics |
+| Spacing                      | [Spacing](/en/api/theme/spacing)                 | The five-step `--mx-spacing-xs / sm / md / lg / xl` ramp                                                         |
+| Radius                       | [Radius](/en/api/theme/radius)                   | The four-step `--mx-radius-sm / base / lg / round` ramp                                                          |
+| Shadow                       | [Shadow](/en/api/theme/shadow)                   | `--mx-shadow-sm / base / lg`, automatically deepened in dark mode                                                |
+| Typography                   | [Typography](/en/api/theme/typography)           | Font size `--mx-font-size-xs..xl`, line height, font weight and font family tokens                               |
+| Z-index                      | [Z-Index](/en/api/theme/z-index)                 | The library-wide overlay layer table and the "baseline + 10" stacking convention                                 |
+| Dark mode                    | [Dark Mode](/en/api/theme/dark)                  | Semantic-layer and shadow values under `data-theme="dark"` / `.mx-theme-dark`                                    |
+| Overrides                    | [Overriding the Theme](/en/api/theme/override)   | Re-theme by redefining same-named `--mx-*` variables, no fork needed                                             |
+
+> The entry `index.scss` also pulls in `base.scss` (reset, typography, the `.mx-empty` empty state and the `.mx-loading` loading pattern); it applies automatically and has no dedicated page.
 
 Layering convention: two levels — the base layer (palette / ramps) and the semantic layer. Semantic-layer variables reference the base layer, and writing raw color values directly is forbidden; component styles may only
 consume `var(--mx-*)`.
 
-## Dark Mode
+## Learning Path
 
-Attach `data-theme="dark"` to the host root node (or `.mx-theme-dark`); dark mode only overrides semantic-layer variables and shadows while the palette stays unchanged:
+Follow "write pages first → refine details → finish with theming and bridging":
 
-```ts
-document.documentElement.dataset.theme = 'dark' // pass '' to restore light mode
-```
-
-```html
-<body data-theme="dark">
-	<!-- or <body class="mx-theme-dark"> -->
-</body>
-```
-
-## Business Overrides
-
-Redefine the same-named `--mx-*` variables in your own stylesheet; CSS Variables take effect at runtime — no need to fork theme:
-
-```css
-:root {
-	--mx-color-primary: #0958d9;
-	--mx-color-success: #00b42a;
-	--mx-radius-base: 4px;
-}
-```
-
-Overrides only affect semantic-layer values, not the ramp definitions; if you need consistent derivatives (hover / active), override the corresponding tokens as well.
+1. **Beginner**: [Color Palette & Semantic Colors](/en/api/theme/color) → [Spacing](/en/api/theme/spacing) → [Radius](/en/api/theme/radius): covers the vast majority of everyday color, whitespace and shape needs.
+2. **Intermediate**: [Shadow](/en/api/theme/shadow) → [Typography](/en/api/theme/typography) → [Z-Index](/en/api/theme/z-index): handles overlay elevation, typographic rhythm and stacking order.
+3. **Advanced**: [Dark Mode](/en/api/theme/dark) → [Overriding the Theme](/en/api/theme/override): master both light and dark semantic values, re-theme by overriding tokens, and use `adapters/` to bridge `--ant-*` / `--el-*` onto `--mx-*` so UI-library components and hand-written styles stay visually consistent.
 
 ## Usage Example
 

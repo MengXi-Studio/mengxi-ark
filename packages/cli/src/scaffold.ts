@@ -1,7 +1,8 @@
 /**
  * 脚手架纯逻辑层：模板拷贝 + 占位符替换 + 版本绑定。
  *
- * - 占位符：`__PROJECT_NAME__`（项目名）、`__ARK_VERSION__`（框架包版本，与 cli 自身版本绑定）；
+ * - 占位符：`__PROJECT_NAME__`（项目名）、`__ARK_VERSION__`（占位初值，渲染为 cli 版本）；
+ * - 生成结束前由 `pinArkDependencies` 按各包真实版本逐包覆写 `@mengxi-ark/*` 依赖；
  * - 二进制文件（图片等）原样拷贝不做替换；
  * - 全部为纯函数（无交互、无 console），供 bin 入口与单测复用。
  */
@@ -13,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 export interface TemplateVars {
 	/** 项目目录名（写入模板 package.json name） */
 	projectName: string
-	/** 框架包版本（与 cli 自身版本绑定，注入模板 package.json） */
+	/** 框架包版本占位初值（渲染为 cli 版本，最终由 pinArkDependencies 逐包覆写） */
 	arkVersion: string
 }
 
@@ -23,7 +24,7 @@ export const PLACEHOLDER_PROJECT_NAME = '__PROJECT_NAME__'
 export const PLACEHOLDER_ARK_VERSION = '__ARK_VERSION__'
 
 /** 二进制扩展名（跳过占位符替换，原样拷贝） */
-const BINARY_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.ico', '.webp', '.svg'])
+export const BINARY_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.ico', '.webp', '.svg'])
 
 /**
  * 文本占位符替换：`__PROJECT_NAME__` → projectName，`__ARK_VERSION__` → arkVersion。
@@ -36,12 +37,43 @@ export function renderPlaceholders(content: string, vars: TemplateVars): string 
 	return content.replaceAll(PLACEHOLDER_PROJECT_NAME, vars.projectName).replaceAll(PLACEHOLDER_ARK_VERSION, vars.arkVersion)
 }
 
-/** 读取 cli 自身 package.json 的版本号（模板 @mengxi-ark/* 版本与其绑定对齐） */
+/** 读取 cli 自身 package.json 的版本号（作为 __ARK_VERSION__ 占位初值） */
 export function getCliVersion(): string {
 	// src/scaffold.ts → ../package.json；dist/scaffold.js → ../package.json，两种产物形态均落在 cli 包根
 	const pkgPath = fileURLToPath(new URL('../package.json', import.meta.url))
 	const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as { version?: string }
 	return pkg.version ?? '0.0.0'
+}
+
+/**
+ * 按各包真实版本注入 `@mengxi-ark/*` 依赖。
+ *
+ * 模板中的框架依赖先渲染为 `__ARK_VERSION__`（cli 版本），生成结束前必须调用本函数覆写：
+ * 各包独立发版，cli 版本可能落后于 theme / runtime 等包，统一取 cli 版本会造成跨包错位。
+ *
+ * @param destDir - 目标工程目录（需含 package.json）
+ * @param versions - 包名 → 真实版本映射（来自 ARK_PACKAGE_VERSIONS）
+ * @throws package.json 缺失或某个 `@mengxi-ark/*` 依赖缺少版本映射
+ */
+export function pinArkDependencies(destDir: string, versions: Readonly<Record<string, string>>): void {
+	const pkgPath = join(destDir, 'package.json')
+	if (!existsSync(pkgPath)) throw new Error(`目标工程缺少 package.json：${pkgPath}`)
+
+	const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
+		dependencies?: Record<string, string>
+		devDependencies?: Record<string, string>
+	}
+	for (const field of ['dependencies', 'devDependencies'] as const) {
+		const deps = pkg[field]
+		if (!deps) continue
+		for (const name of Object.keys(deps)) {
+			if (!name.startsWith('@mengxi-ark/')) continue
+			const version = versions[name]
+			if (!version) throw new Error(`缺少 ${name} 的版本映射，请先执行 sync-versions`)
+			deps[name] = version
+		}
+	}
+	writeFileSync(pkgPath, `${JSON.stringify(pkg, null, '\t')}\n`, 'utf8')
 }
 
 /**

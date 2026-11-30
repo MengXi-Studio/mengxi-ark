@@ -74,11 +74,12 @@
 
 | 阶段     | 页面                                                                         | 学完你能                                                                                 |
 | -------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| **入门** | [介绍](/guide/introduction) · [快速上手（轻量模式）](/guide/getting-started) | 在任意 Vue 3 项目装上三个基础包并跑通 utils / theme / hooks                              |
+| **入门** | [介绍](/guide/introduction) · [安装](/guide/installation) · [快速上手（轻量模式）](/guide/getting-started) | 在任意 Vue 3 项目装上三个基础包并跑通 utils / theme / hooks                              |
 | **核心** | [核心概念](/guide/core-concepts) · [组件实战](/guide/components-guide)       | 理解分层与双模式契约；用五步渐进方式跑通 SearchForm / EnhanceTable / Lov / DocumentTable |
 | **进阶** | [中台进阶](/platform/) · [DSL 配置渲染](/dsl/)                               | 装配 Tab 工作台与业务模块；用 Schema 加速标准 CRUD 页面                                  |
 | **精通** | [迁移指南](/guide/migration) · [API 手册](/api/utils)                        | 平滑迁移存量 antdv / Element Plus 项目；逐项核对导出 API                                 |
 
 ## 下一步
 
+- [安装](/guide/installation)：确认环境要求，选择脚手架或按需装包，并接好入口样式；
 - [快速上手](/guide/getting-started)：三个基础包在任意 Vue 3 项目中开箱使用。

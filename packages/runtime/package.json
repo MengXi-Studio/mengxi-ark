@@ -20,15 +20,27 @@
 			"import": "./dist/index.js",
 			"require": "./dist/index.cjs"
 		},
+		"./services": {
+			"types": "./dist/services/index.d.ts",
+			"import": "./dist/services.js",
+			"require": "./dist/services.cjs"
+		},
+		"./layout": {
+			"types": "./dist/layout/index.d.ts",
+			"import": "./dist/layout.js",
+			"require": "./dist/layout.cjs"
+		},
 		"./style.css": "./dist/index.css"
 	},
 	"publishConfig": {
 		"access": "public"
 	},
+	"sideEffects": ["**/*.css"],
 	"scripts": {
 		"build": "vite build",
 		"typecheck": "vue-tsc --noEmit -p tsconfig.spec.json",
-		"test": "vitest run --passWithNoTests"
+		"test": "vitest run --passWithNoTests",
+		"test:coverage": "vitest run --coverage --passWithNoTests"
 	},
 	"dependencies": {
 		"@mengxi-ark/biz-components": "workspace:^",

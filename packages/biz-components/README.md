@@ -54,8 +54,8 @@ const columns: DocColumn[] = [
 ## 文档
 
 - 完整文档：<https://mengxi-studio.github.io/mengxi-ark/>
-- Lov API：<https://mengxi-studio.github.io/mengxi-ark/api/lov.html>
-- DocumentTable API：<https://mengxi-studio.github.io/mengxi-ark/api/documenttable.html>
+- Lov API：<https://mengxi-studio.github.io/mengxi-ark/api/advanced/lov.html>
+- DocumentTable API：<https://mengxi-studio.github.io/mengxi-ark/api/advanced/documenttable.html>
 
 ## 协议
 

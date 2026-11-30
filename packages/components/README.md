@@ -53,7 +53,7 @@ SearchForm · EnhanceTable · EmptyState · StatusTag · ResultPage · MxDialog 
 
 - 完整文档：<https://mengxi-studio.github.io/mengxi-ark/>
 - 组件指南：<https://mengxi-studio.github.io/mengxi-ark/guide/components-guide.html>
-- API 参考：<https://mengxi-studio.github.io/mengxi-ark/api/searchform.html>
+- API 参考：<https://mengxi-studio.github.io/mengxi-ark/api/advanced/searchform.html>
 
 ## 协议
 
